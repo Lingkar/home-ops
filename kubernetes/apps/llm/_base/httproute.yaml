@@ -2,6 +2,8 @@
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
+  # Keep the existing object name so the hostname is updated in place instead
+  # of briefly having two HTTPRoutes claim llm.${SECRET_DOMAIN}.
   name: llamacpp
 spec:
   hostnames: ["llm.${SECRET_DOMAIN}"]
@@ -10,5 +12,5 @@ spec:
       namespace: network
   rules:
     - backendRefs:
-        - name: llamacpp
+        - name: gufo-auth
           port: 8080

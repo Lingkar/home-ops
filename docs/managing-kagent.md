@@ -161,8 +161,11 @@ The `default-model-config` ModelConfig is generated from the `providers` block i
 `kubernetes/infra/kagent/operator/_base/values.yaml`. `providers.<default>.config`
 is passed straight through to the provider's block in the ModelConfig.
 
-`llm.buijnsters.com` is a llama.cpp (`llama-server`) with `LLAMA_API_KEY` set, so it
-speaks the OpenAI API on `/v1`, not Ollama's `/api/chat`. Point kagent at it as an
+`llm.buijnsters.com` is a Gufo server (`gufo serve llm`) behind a Caddy
+bearer-token proxy, so it speaks the OpenAI API on `/v1`, not Ollama's
+`/api/chat`. Gufo itself has no authentication and ignores API keys; the Caddy
+`gufo-auth` Deployment compares `authorization: Bearer <key>` against
+`llm-api-key/API_KEY` before proxying to `gufo:8080`. Point kagent at it as an
 OpenAI-compatible endpoint so the egress gateway injects the bearer key (a
 self-hosted `Ollama` provider is treated as keyless and gets no credential):
 
@@ -171,7 +174,7 @@ providers:
   default: openAI
   openAI:
     provider: OpenAI
-    model: qwen3.8-flash-next   # must match the llama.cpp --alias
+    model: qwen4-35b-a3b   # must match a Gufo --served-model-name
     apiKeySecretRef: kagent-ollama
     apiKeySecretKey: API_KEY
     config:
@@ -179,8 +182,10 @@ providers:
 ```
 
 `kagent-ollama/API_KEY` must hold the same value as the `llm` namespace's
-`llm-api-key/API_KEY`. The agent never holds the key; the substrate egress gateway
-fetches it and sets `authorization: Bearer <key>`.
+`llm-api-key/API_KEY`; Caddy compares the bearer token byte-for-byte. The agent
+never holds the key; the substrate egress gateway fetches it and sets
+`authorization: Bearer <key>`. Gufo also serves `qwen3.8-flash-next` as an
+alias, so an old model name still routes, but keep kagent on `qwen4-35b-a3b`.
 
 After changing values, Flux reconciles `kagent`; create a **new** Session
 (existing sessions pin the old compiled revision).

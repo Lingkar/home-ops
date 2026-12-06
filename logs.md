@@ -105,7 +105,8 @@ Start in auditing mode:
 - egress deny cross-namespace
 - ingress deny cross-namespace
 
-## LLM: Qwen3.8-Flash-Next (UD-IQ3_XXS, SSD-streamed engram)
+## LLM: Qwen3.8-Flash-Next (UD-IQ3_XXS, SSD-streamed engram) — superseded
+Superseded by the Qwen4/Gufo setup below; kept for rollback history.
 Switched `llm` from Qwen3-32B-Q4_K_M to Qwen3.8-Flash-Next on
 `rocm-10.0-engramhalo`. This is a 125B/6B-active MoE plus a ~26.8 GiB engram
 (n-gram) table; the EngramHalo build keeps that table SSD-backed via lazy mmap
@@ -122,6 +123,40 @@ the ~75 GB budget. `--no-mmap` must never be used here: it disables the lazy pat
 
 Images/args live in `kubernetes/apps/llm/_base/deployment.yaml`; per-model PVC in
 `pvc-model-qwen38-flash-next-iq3-xxs.yaml`. Old Qwen3-32B PVC is retained for rollback.
+
+## LLM: Qwen4-35B-A3B on Gufo (UD-Q4_K_XL, embedded MTP, vision)
+Switched `llm` to the Gufo engine (PR `gufo-org/gufo#1614`, merged
+2026-12-04) serving `unsloth/Qwen4-35B-A3B-GGUF` revision
+`85a51187d937d87d799be9a10fa30732ee31432c`, quant `UD-Q4_K_XL` (2 shards) with
+`mmproj-BF16.gguf` for images. Gufo's built-in `blk.40` MTP head is used via
+`--speculative mtp`; no separate MTP sidecar and no separate llama.cpp engram
+file. Context starts at 262,144 (not the model's 1M maximum) on the shared
+128 GiB c-02, and the RAM cache is capped at 16 GiB instead of Gufo's default
+auto (up to 32 GiB) to leave room for the rest of the node. Request bodies are
+raised to 32 MiB so image payloads are not rejected by Gufo's 8 MiB default.
+
+- [ ] Confirm `/v1/models` returns `qwen4-35b-a3b`, `Qwen4-35B-A3B`, and the
+      `qwen3.8-flash-next` compatibility alias
+- [ ] Confirm image input works via `/v1/chat/completions` (PNG data URL)
+- [ ] Confirm MTP acceptance > 0 in `/metrics`; greedy output matches baseline
+- [ ] Confirm kagent can complete a tool-calling task (Qwen4 tool suites were
+      excluded with thinking off; we run `--think on --reasoning-effort high`)
+- [ ] Check non-Latin prompts (Cyrillic/Arabic/CJK) for the `ignore_merges`
+      tokenizer gap noted in the PR review
+- [ ] Measure RSS and decode/prefill at depth; raise context toward 1M only with
+      real headroom
+- [ ] Verify the new PVC landed on c-02 (`ssd-lvm-thin-1` autoplace with the
+      pod's c-02 nodeSelector; check the LINSTOR resource)
+- [ ] Remove old `llm-models` 40 GiB PVC in a separate cleanup once stable
+- [ ] Keep `llm-model-qwen38-flash-next-iq3-xxs` PVC until Qwen4 is stable
+
+Gufo has no native auth and ignores API keys; `gufo-auth` (Caddy) enforces
+`Authorization: Bearer <llm-api-key/API_KEY>` and proxies to `gufo:8080`. The
+HTTPRoute still exposes `llm.${SECRET_DOMAIN}` on the internal gateway.
+The Gufo image is pinned to the cockpit's tested Qwen4 digest
+`docker.io/kyuz0/amd-strix-halo-toolboxes:rocm-10.0-gufo@sha256:247966e5…`
+(the tag itself is rolling). Rollback: revert the commit; the old llama.cpp
+deployment and Qwen3.8 PVC are unchanged.
 
 
 # drbd volume check c-02

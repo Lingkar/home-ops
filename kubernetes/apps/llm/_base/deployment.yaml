@@ -2,9 +2,9 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: llamacpp
+  name: gufo
   labels:
-    app.kubernetes.io/name: llamacpp
+    app.kubernetes.io/name: gufo
 spec:
   revisionHistoryLimit: 1
   replicas: 1
@@ -13,15 +13,25 @@ spec:
     rollingUpdate: null
   selector:
     matchLabels:
-      app.kubernetes.io/name: llamacpp
+      app.kubernetes.io/name: gufo
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: llamacpp
+        app.kubernetes.io/name: gufo
     spec:
       automountServiceAccountToken: false
+      hostIPC: true
       nodeSelector:
         kubernetes.io/hostname: c-02
+      # Keep the new pod off c-02 until the old llama.cpp pod is gone; both
+      # models must not be resident at the same time on the 128 GiB node.
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: llamacpp
+              topologyKey: kubernetes.io/hostname
       securityContext:
         seccompProfile:
           type: RuntimeDefault
@@ -33,9 +43,9 @@ spec:
             - -ceu
             - |
               base="https://huggingface.co"
-              model_rev="38bb39ee97821de2c9009abb7e93950eec396e66"
-              mtp_rev="896756c9558ea9d5bd621c5e9a2d618f78b364f5"
-              out="/models"
+              model_rev="85a51187d937d87d799be9a10fa30732ee31432c"
+              out="/models/Qwen4-35B-A3B-GGUF-Gufo"
+              mkdir -p "$out/UD-Q4_K_XL"
               fetch() {
                 path="$1"; sha="$2"; total="$3"; url="$4"
                 ok="$path.ok"
@@ -77,11 +87,10 @@ spec:
                 mv "$path.part" "$path"
                 : > "$ok"
               }
-              model_base="$base/unsloth/Qwen3.8-Flash-Next-GGUF/resolve/$model_rev/UD-IQ3_XXS"
-              fetch "$out/Qwen3.8-Flash-Next-UD-IQ3_XXS-00001-of-00003.gguf" "268f81fdedf3149a538f252308927a4d5d1f6e062c178568a51e3b519744f8a8" 10946624 "$model_base/Qwen3.8-Flash-Next-UD-IQ3_XXS-00001-of-00003.gguf"
-              fetch "$out/Qwen3.8-Flash-Next-UD-IQ3_XXS-00002-of-00003.gguf" "cfe600b236b88c7fad1613a5ca5e83b9f2beb63cbd44c32b2be50a44747c695f" 49567921344 "$model_base/Qwen3.8-Flash-Next-UD-IQ3_XXS-00002-of-00003.gguf"
-              fetch "$out/Qwen3.8-Flash-Next-UD-IQ3_XXS-00003-of-00003.gguf" "f1912ba34c79427d2295a58dcb2b732b5931af5bef7a373c60557a57d9ee7250" 32382955968 "$model_base/Qwen3.8-Flash-Next-UD-IQ3_XXS-00003-of-00003.gguf"
-              fetch "$out/mtp-Qwen3.8-Flash-Next-hc-Q8_0.gguf" "9db03a687670608286e99b563fcc86d0ee76c8dd863f64b2afc0b54eb0eb975d" 4137429088 "$base/EasiiX/Qwen3.8-Flash-Next-MTP-Strix-Halo-GGUF/resolve/$mtp_rev/mtp-Qwen3.8-Flash-Next-hc-Q8_0.gguf"
+              model_base="$base/unsloth/Qwen4-35B-A3B-GGUF/resolve/$model_rev"
+              fetch "$out/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf" "c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8" 24719106144 "$model_base/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+              fetch "$out/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf" "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4" 11520258240 "$model_base/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"
+              fetch "$out/mmproj-BF16.gguf" "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e" 902822144 "$model_base/mmproj-BF16.gguf"
               echo "all models ready"
           securityContext:
             runAsUser: 0
@@ -96,77 +105,66 @@ spec:
             - name: models
               mountPath: /models
       containers:
-        - name: llama-server
-          image: docker.io/kyuz0/amd-strix-halo-toolboxes:rocm-10.0-engramhalo@sha256:e17da4593e75cd85fe5cb955032fd092e19120930024d363b446c7452b3fceaf
+        - name: gufo
+          image: docker.io/kyuz0/amd-strix-halo-toolboxes:rocm-10.0-gufo@sha256:247966e54063fe270c60a2eaa238d9e1ab0d93be68758fab6362bfa461a59451
           command:
-            - llama-server
-          args:
-            - -m
-            - /models/Qwen3.8-Flash-Next-UD-IQ3_XXS-00001-of-00003.gguf
-            - -md
-            - /models/mtp-Qwen3.8-Flash-Next-hc-Q8_0.gguf
-            - --spec-type
-            - draft-mtp,ngram-mod
-            - --spec-draft-n-max
-            - "4"
-            - --spec-draft-p-min
-            - "0.75"
-            - -c
-            - "163840"
-            - -ngl
-            - "999"
-            - -fa
-            - "on"
-            - -ctk
-            - q8_0
-            - -ctv
-            - q8_0
-            - -lm
-            - mmap
-            - --lazy-mode
-            - "on"
-            - -b
-            - "8192"
-            - -ub
-            - "2048"
-            - -t
-            - "4"
-            - --parallel
-            - "1"
-            - --host
-            - 0.0.0.0
-            - --port
-            - "8080"
-            - --jinja
-            - --no-webui
-            - --alias
-            - qwen3.8-flash-next
-          env:
-            - name: ROCBLAS_USE_HIPBLASLT
-              value: "1"
-            - name: LLAMA_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: llm-api-key
-                  key: API_KEY
+            - /bin/sh
+            - -ceu
+            - |
+              ulimit -l unlimited || echo "warning: could not raise memlock; continuing"
+              exec gufo serve \
+                --host 0.0.0.0 \
+                --port 8080 \
+                --sessions 1 \
+                llm \
+                --model /models/Qwen4-35B-A3B-GGUF-Gufo/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf \
+                --mmproj /models/Qwen4-35B-A3B-GGUF-Gufo/mmproj-BF16.gguf \
+                --context 262144 \
+                --cache-ram-bytes 17179869184 \
+                --max-request-bytes 33554432 \
+                --max-tokens -1 \
+                --served-model-name qwen4-35b-a3b \
+                --served-model-name Qwen4-35B-A3B \
+                --served-model-name qwen3.8-flash-next \
+                --think on \
+                --reasoning-effort high \
+                --max-pending-per-client 4 \
+                --speculative mtp \
+                --temperature 1 \
+                --top-p 0.95 \
+                --top-k 20 \
+                --min-p 0 \
+                --repeat-penalty 1 \
+                --presence-penalty 0 \
+                --frequency-penalty 0 \
+                --preserve-thinking on
           ports:
             - name: http
               containerPort: 8080
           resources:
             requests:
               cpu: 500m
-              memory: 56Gi
+              memory: 64Gi
             limits:
               generic-device/gpu-amd: 1
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            capabilities:
+              add:
+                - SYS_RESOURCE
+            seccompProfile:
+              type: Unconfined
           startupProbe:
             httpGet:
-              path: /health
+              path: /ready
               port: http
             failureThreshold: 120
             periodSeconds: 10
           readinessProbe:
             httpGet:
-              path: /health
+              path: /ready
               port: http
             periodSeconds: 10
           livenessProbe:
@@ -181,4 +179,4 @@ spec:
       volumes:
         - name: models
           persistentVolumeClaim:
-            claimName: llm-model-qwen38-flash-next-iq3-xxs
+            claimName: llm-model-qwen4-35b-a3b-gufo
