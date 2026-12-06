@@ -42,6 +42,43 @@ tasks:
     preconditions:
       - which shellcheck
 
+  validate:
+    desc: kustomize-build + kubeconform-validate every kustomization (simulated Flux artifact layout)
+    vars:
+      SIM_DIR: "{{.ROOT_DIR}}/.task/validate-sim"
+    cmds:
+      - cmd: |
+          set -eu
+          rm -rf "{{.SIM_DIR}}"
+          mkdir -p "{{.SIM_DIR}}/apps" "{{.SIM_DIR}}/infra"
+          # Mirror artifacts.yaml copy order (later copies overwrite earlier ones).
+          # Works before AND after the infra/utils dedupe: kubernetes/utils is
+          # always copied last, so <sim>/utils exists in both artifact layouts.
+          cp -a "{{.KUBERNETES_DIR}}/apps/." "{{.SIM_DIR}}/apps/"
+          cp -a "{{.KUBERNETES_DIR}}/components" "{{.SIM_DIR}}/apps/components"
+          cp -a "{{.KUBERNETES_DIR}}/utils" "{{.SIM_DIR}}/apps/utils"
+          cp -a "{{.KUBERNETES_DIR}}/infra/." "{{.SIM_DIR}}/infra/"
+          cp -a "{{.KUBERNETES_DIR}}/components" "{{.SIM_DIR}}/infra/components"
+          cp -a "{{.KUBERNETES_DIR}}/utils" "{{.SIM_DIR}}/infra/utils"
+          # Components are applied by Flux via spec.components on the KS objects
+          # (resolved artifact-side); standalone builds are not representative.
+          # kubeconform only picks up .yaml/.yml/.json files, hence the suffix.
+          tmp="$(mktemp --suffix=.yaml)"
+          trap 'rm -f "$tmp"' EXIT
+          rc=0
+          for d in $(find "{{.SIM_DIR}}" "{{.KUBERNETES_DIR}}/clusters" -name kustomization.yaml -not -path '*/components/*' -exec dirname {} \; | sort); do
+            printf '== %s\n' "${d#{{.ROOT_DIR}}/}"
+            # No pipe (dash has no pipefail): build to a temp file, then validate.
+            if kustomize build --load-restrictor LoadRestrictionsNone "$d" >"$tmp"; then
+              kubeconform -ignore-missing-schemas -summary "$tmp" || rc=1
+            else
+              rc=1
+            fi
+          done
+          exit $rc
+        preconditions:
+          - which kustomize kubeconform
+
   c02:shutdown:
     desc: Plan the c-02 shutdown/scale-down (dry run, no changes)
     cmd: |
