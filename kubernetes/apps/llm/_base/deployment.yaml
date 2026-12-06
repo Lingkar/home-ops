@@ -127,10 +127,9 @@ spec:
                 --max-tokens -1 \
                 --served-model-name qwen4-35b-a3b \
                 --served-model-name Qwen4-35B-A3B \
-                --served-model-name qwen3.8-flash-next \
                 --think on \
                 --reasoning-effort high \
-                --max-pending-per-client 4 \
+                --max-pending-per-client 8 \
                 --speculative mtp \
                 --temperature 1 \
                 --top-p 0.95 \

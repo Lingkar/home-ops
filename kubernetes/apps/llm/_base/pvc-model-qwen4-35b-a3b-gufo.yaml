@@ -5,8 +5,6 @@ metadata:
   name: llm-model-qwen4-35b-a3b-gufo
   labels:
     velero.io/exclude-from-backup: "true"
-  # ssd-lvm-thin-1 is placementCount=1 with WaitForFirstConsumer; the gufo
-  # pod's c-02 nodeSelector makes LINSTOR prefer c-02 for the single replica.
 spec:
   storageClassName: ssd-lvm-thin-1
   accessModes:

@@ -2,8 +2,6 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - pvc-model.yaml
-  - pvc-model-qwen38-flash-next-iq3-xxs.yaml
   - pvc-model-qwen4-35b-a3b-gufo.yaml
   - deployment.yaml
   - service.yaml
