@@ -1,5 +1,5 @@
 # Not referenced from kustomization.yaml yet — enable alongside the cluster-wide netpol
-# rollout (see logs.md netpol approach + zigbee2mqtt). Before enabling, verify the
+# rollout (see logs.md). Before enabling, verify the
 # pod/label selectors below against live pods:
 #   kubectl -n network get pods --show-labels   (Cilium gateway pods)
 #   kubectl -n immich get pods --show-labels

@@ -8,7 +8,7 @@ resources:
   - pvc-library.yaml
   - secrets.sops.yaml
   - source.yaml
-  # Enable alongside the cluster-wide netpol rollout (see zigbee2mqtt for the pattern)
+  # Enable alongside the cluster-wide netpol rollout (see logs.md)
   # - netpol.yaml
 configMapGenerator:
   - name: values-immich
