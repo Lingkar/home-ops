@@ -1,6 +1,10 @@
 expose:
   tls:
     enabled: false
+  # Intentionally hardcoded: harbor is the internal registry (load-bearing) and
+  # all image refs across the repo pin harbor.buijnsters.com, so a
+  # ${SECRET_DOMAIN} placeholder here would buy no portability while adding a
+  # failure mode (unmatched route host => image pulls break => no recovery path).
   type: route
   route:
     hosts:
@@ -8,6 +12,7 @@ expose:
     parentRefs:
       - name: internal
         namespace: network
+# hardcoded: see comment above (route host)
 externalURL: https://harbor.buijnsters.com
 database:
   type: external

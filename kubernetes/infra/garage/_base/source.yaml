@@ -10,4 +10,5 @@ spec:
     operation: copy
   ref:
     tag: 0.9.3
+  # hardcoded: OCI image ref must stay Renovate/Flux-parseable (no ${SECRET_DOMAIN})
   url: oci://harbor.buijnsters.com/library/garage

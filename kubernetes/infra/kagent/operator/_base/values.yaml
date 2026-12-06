@@ -35,7 +35,7 @@ providers:
     apiKeySecretRef: kagent-ollama
     apiKeySecretKey: API_KEY
     config:
-      baseUrl: https://llm.buijnsters.com/v1
+      baseUrl: https://llm.${SECRET_DOMAIN}/v1
 substrateWorkerPool:
   create: true
   name: kagent-default
