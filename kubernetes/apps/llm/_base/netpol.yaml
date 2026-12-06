@@ -98,6 +98,11 @@ spec:
         - matchName: huggingface.co
         - matchPattern: "*.huggingface.co"
         - matchPattern: "*.hf.co"
+        - matchName: us.aws.cdn.hf.co
+        - matchName: us.gcp.cdn.hf.co
+        - matchName: cdn-lfs.hf.co
+        - matchName: cdn-lfs-us-1.hf.co
+        - matchName: cdn-lfs-eu-1.hf.co
       toPorts:
         - ports:
             - port: "443"
