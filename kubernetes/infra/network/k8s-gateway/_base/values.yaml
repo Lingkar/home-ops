@@ -1,6 +1,5 @@
 fullnameOverride: k8s-gateway
-# TODO:: Remove phela again after it has been moved to the external gateway
-domain: "${SECRET_DOMAIN} phela-intelligence.com"
+domain: "${SECRET_DOMAIN}"
 ttl: 1
 priorityClassName: platform-critical
 service:
