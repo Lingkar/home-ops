@@ -158,6 +158,26 @@ The Gufo image is pinned to the cockpit's tested Qwen4 digest
 (the tag itself is rolling). Rollback: revert the commit; the old llama.cpp
 deployment and Qwen3.8 PVC are unchanged.
 
+### PodSecurity baseline constraint
+`llm` is not exempt from the cluster-wide PSA default (`enforce: baseline` in
+`talos/control-plane/01-admission-control.yaml`). The `gufo` pod therefore
+cannot use `hostIPC`, non-default capabilities (`SYS_RESOURCE`), or
+`seccompProfile: Unconfined`. It runs with the pod-level `RuntimeDefault`
+profile and the container's inherited 8 MiB memlock limit.
+
+If Gufo stalls under memory pressure, the options are:
+- add `llm` to the Talos PSA exemption list and restore the cockpit settings
+  (`hostIPC: true`, `SYS_RESOURCE` + `ulimit -l unlimited`, and
+  `seccompProfile: Unconfined`), then `task talos:apply`;
+- move the workload to a dedicated namespace with
+  `pod-security.kubernetes.io/enforce: privileged`;
+- stay baseline and accept the possible stalls.
+
+Upstream Gufo's own container example does not use `hostIPC` or seccomp
+unconfined; only `--ulimit memlock=-1` is recommended. If Gufo reports
+shared-memory errors, add a memory-backed `emptyDir` at `/dev/shm` instead of
+`hostIPC`.
+
 
 # drbd volume check c-02
 [2026-11-10T21:18:50Z] DRBD verify starting: node=c-02 peer=c-01 satellite=linstor-satellite.c-02-rzsqx

@@ -20,7 +20,10 @@ spec:
         app.kubernetes.io/name: gufo
     spec:
       automountServiceAccountToken: false
-      hostIPC: true
+      # Keep this pod PodSecurity "baseline" compliant: the cluster default is
+      # baseline and llm is not exempt. Do not add hostIPC, non-default
+      # capabilities, or seccomp Unconfined without also exempting the
+      # namespace in talos/control-plane/01-admission-control.yaml.
       nodeSelector:
         kubernetes.io/hostname: c-02
       # Keep the new pod off c-02 until the old llama.cpp pod is gone; both
@@ -111,7 +114,6 @@ spec:
             - /bin/sh
             - -ceu
             - |
-              ulimit -l unlimited || echo "warning: could not raise memlock; continuing"
               exec gufo serve \
                 --host 0.0.0.0 \
                 --port 8080 \
@@ -151,11 +153,8 @@ spec:
             runAsUser: 0
             runAsGroup: 0
             allowPrivilegeEscalation: false
-            capabilities:
-              add:
-                - SYS_RESOURCE
-            seccompProfile:
-              type: Unconfined
+            # No SYS_RESOURCE/memlock raise: baseline forbids it. Gufo inherits
+            # the container's 8 MiB memlock; see logs.md for the fallback.
           startupProbe:
             httpGet:
               path: /ready
