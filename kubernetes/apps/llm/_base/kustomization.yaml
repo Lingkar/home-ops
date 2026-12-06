@@ -7,4 +7,5 @@ resources:
   - service.yaml
   - auth-proxy.yaml
   - httproute.yaml
+  - netpol.yaml
   - secret.sops.yaml

@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: gufo-auth
+spec:
+  description: "Network policies for the gufo-auth proxy (only externally reachable pod)"
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: gufo-auth
+  ingress:
+    # From the Cilium gateway in the network namespace (internal Gateway via
+    # the llm.${SECRET_DOMAIN} HTTPRoute; also covers kagent through it).
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    # DNS
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+          rules:
+            dns:
+              - matchPattern: "*"
+        - ports:
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+    # To the Gufo model server in this namespace
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: llm
+            k8s:app.kubernetes.io/name: gufo
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: gufo
+spec:
+  description: "Network policies for the Gufo model server"
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: gufo
+  ingress:
+    # Only the auth proxy may reach Gufo; auth stays enforced by gufo-auth.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: llm
+            k8s:app.kubernetes.io/name: gufo-auth
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    # DNS
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+          rules:
+            dns:
+              - matchPattern: "*"
+        - ports:
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+    # Model downloads by the fetch-model init container. HuggingFace
+    # /resolve/ URLs 302-redirect to CDN/storage hostnames, so the suffix
+    # wildcards matter (e.g. cdn-lfs-us-1.hf.co, us.aws.cdn.hf.co). The
+    # current CDN host list is published at
+    # https://huggingface.co/.well-known/meta.json and changes over time;
+    # if downloads ever stall after a model bump or PVC recreation, check
+    # Hubble drops and add the missed hostname as an explicit matchName.
+    # Xet protocol hosts (cas-*/transfer.xethub*.hf.co) are intentionally
+    # omitted: plain curl follows the LFS redirect path, not hf_xet.
+    - toFQDNs:
+        - matchName: huggingface.co
+        - matchPattern: "*.huggingface.co"
+        - matchPattern: "*.hf.co"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
