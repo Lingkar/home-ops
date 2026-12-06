@@ -36,6 +36,12 @@ tasks:
       - test -f {{.KUBECONFIG}}
       - which flux
 
+  lint:scripts:
+    desc: Shellcheck all shell scripts (repo-root .shellcheckrc applies)
+    cmd: find {{.SCRIPTS_DIR}} -name '*.sh' -exec shellcheck {} +
+    preconditions:
+      - which shellcheck
+
   c02:shutdown:
     desc: Plan the c-02 shutdown/scale-down (dry run, no changes)
     cmd: |

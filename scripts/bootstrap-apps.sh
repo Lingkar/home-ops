@@ -28,7 +28,7 @@ function apply_sops_secrets() {
     log debug "Applying secrets"
 
     # Flux-system
-    kubectl get ns | grep -q "^flux-system" || kubectl create namespace flux-system
+    kubectl get namespace flux-system &>/dev/null || kubectl create namespace flux-system
 
     local -r secrets_flux=(
         "${ROOT_DIR}/bootstrap/github-deploy-key.sops.yaml"
@@ -57,7 +57,7 @@ function apply_sops_secrets() {
     done
 
     # Velero
-    kubectl get ns | grep -q "^velero" || kubectl create namespace velero
+    kubectl get namespace velero &>/dev/null || kubectl create namespace velero
 
     local -r secrets_velero=(
         "${ROOT_DIR}/kubernetes/infra/velero/_base/s3-credentials.sops.yaml"
@@ -84,7 +84,7 @@ function apply_sops_secrets() {
     done
 
     # Piraeus-datastore
-    kubectl get ns | grep -q "^piraeus-datastore" || kubectl create namespace piraeus-datastore
+    kubectl get namespace piraeus-datastore &>/dev/null || kubectl create namespace piraeus-datastore
 
     local -r secrets_pireaus=(
         "${ROOT_DIR}/kubernetes/infra/piraeus-datastore/piraeus-datastore/_base/passphrase.sops.yaml"
@@ -122,13 +122,13 @@ function apply_sops_secrets() {
         fi
 
         # Check if the manifest resources are up-to-date
-        if kubectl --namespace piraeus-datastore diff -f $manifest &>/dev/null; then
+        if kubectl --namespace piraeus-datastore diff -f "${manifest}" &>/dev/null; then
             log info "manifest resource is up-to-date" "resource=$(basename "${manifest}" ".yaml")"
             continue
         fi
 
         # Apply manifest resources
-        if kubectl --namespace piraeus-datastore apply --server-side -f $manifest &>/dev/null; then
+        if kubectl --namespace piraeus-datastore apply --server-side -f "${manifest}" &>/dev/null; then
             log info "manifest resource applied successfully" "resource=$(basename "${manifest}" ".yaml")"
         else
             log error "Failed to apply manifest resource" "resource=$(basename "${manifest}" ".yaml")"

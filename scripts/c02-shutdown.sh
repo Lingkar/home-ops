@@ -909,7 +909,7 @@ pin_harbor_primary_label() {
     kubectl -n harbor-system label pod "${pod}" cnpg.io/instanceRole=primary --overwrite >/dev/null
     deadline=$((SECONDS + 60))
     while :; do
-        if kubectl -n harbor-system get endpoints cnpg-harbor-rw -o jsonpath='{.subsets[0].addresses[0].ip}' 2>/dev/null | grep -q .; then
+        if [[ -n "$(kubectl -n harbor-system get endpoints cnpg-harbor-rw -o jsonpath='{.subsets[0].addresses[0].ip}' 2>/dev/null)" ]]; then
             log info "Harbor CNPG rw service has an endpoint"
             return 0
         fi
@@ -1178,6 +1178,8 @@ wait_for_restored_pods() {
 
 restore_from_state() {
     if [[ -z "${STATE_FILE_OPT}" ]]; then
+        # State-file names are script-generated; ls -1t (mtime sort) is intentional.
+        # shellcheck disable=SC2012
         STATE_FILE="$(ls -1t "${ROOT_DIR}"/tmp/c02-shutdown-state-*.json 2>/dev/null | head -n1 || true)"
         [[ -n "${STATE_FILE}" ]] || log error "No state file found; pass --state-file"
     else
@@ -1263,7 +1265,7 @@ restore_from_state() {
             log warn "Failed to restore CronJob ${ns}/${name}"
     done < <(jq -c '.cronJobs[]?' "${STATE_FILE}")
 
-    local hr ns_hr name_hr suspend_hr
+    local ns_hr name_hr suspend_hr
     while IFS=$'\t' read -r ns_hr name_hr suspend_hr; do
         [[ -n "${name_hr}" ]] || continue
         log info "Unsuspending HelmRelease ${ns_hr}/${name_hr} suspend=${suspend_hr}"
@@ -1272,7 +1274,7 @@ restore_from_state() {
             log warn "Failed to restore HelmRelease ${ns_hr}/${name_hr}"
     done < <(jq -r '.helmReleases | reverse[] | [.namespace, .name, .suspend] | @tsv' "${STATE_FILE}")
 
-    local k ns_k name_k suspend_k
+    local ns_k name_k suspend_k
     while IFS=$'\t' read -r ns_k name_k suspend_k; do
         [[ -n "${name_k}" ]] || continue
         log info "Unsuspending Kustomization ${ns_k}/${name_k} suspend=${suspend_k}"
@@ -1330,6 +1332,8 @@ if [[ "${YES}" == false ]]; then
 fi
 
 write_state
+# rc is assigned from $? inside the trap string; shellcheck does not track trap-string assignments.
+# shellcheck disable=SC2154
 trap 'rc=$?; if [[ $rc -ne 0 ]]; then echo "FAILED (rc=$rc). State file: ${STATE_FILE:-<none>}" >&2; fi; cleanup' EXIT
 log info "State file written: ${STATE_FILE}"
 
