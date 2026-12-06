@@ -86,7 +86,7 @@
     - [ ] Run wordpress as non-root
     - [ ] Migrate from MySQL to MariaDB
 - [ ] Set-up Windows on Kubernetes: https://github.com/dockur/windows
-- [?] Add interactive Velero bootstrap step to restore from latest found S3 back-up
+- [?] Add interactive Velero bootstrap step to restore from latest found S3 back-up (scripts/bootstrap-apps.sh:334)
 - [ ] Velero perform new full cluster restore, remote back-ups are now controlled by Velero data-mover and not by Linstor
 - [ ] https://github.com/miniflux/v2/tree/main -> rss feed viewer
 - [ ] Make the node shutdown with piraeus compatible with Talos by performing the missing `drbdadm down all` command
@@ -96,6 +96,8 @@
 - [ ] Posties, social media posting
 - [ ] it-tools
 - [ ] scrypted NVR camera's
+- [ ] Remove `runtime-config: certificates.k8s.io/v1beta1=true` from talos/control-plane/02-cluster.yaml when upgrading to Kubernetes v1.40 (v1beta1 certificates API no longer served)
+- [ ] Add otel endpoint for tracing to garage (kubernetes/infra/garage/_base/values.yaml)
 
 # Network policy approach:
 Start in auditing mode:
