@@ -13,19 +13,22 @@ DRBD source, and the timestamped satellite log.
 
 ## TL;DR
 
-DRBD 9.3.4's admin `suspend-io` command calls `bdev_freeze()` on the DRBD block
-device. The evidence points to the device already being I/O-suspended by an
-internal operation (online resize/size negotiation; a quorum suspend or resync
-is also possible). The filesystem freeze then waited for JBD2/LVM writes to
-drain, those writes were blocked in `__drbd_make_request` by the internal
-suspend, and the internal suspend was waiting for application I/O to drain.
-Circular wait; no timeout; `drbdsetup` in `D` state forever; only a
-reboot/power cycle clears it.
+DRBD 9.3.4/9.3.5's admin `suspend-io` command calls `bdev_freeze()` on the
+DRBD block device. The evidence points to the device already being
+I/O-suspended when the freeze ran. "Already suspended" is not limited to a
+resize: any internal `drbd_suspend_io()` (resize/size negotiation,
+attach/detach, invalidate/invalidate-peer, online verify, bitmap work,
+resync-finish UUID handling) or any resource-level suspension
+(`on-no-quorum suspend-io`, `on-no-data-accessible suspend-io`, user suspend,
+`waiting new current UUID`) blocks new application I/O. The freeze then waits
+for filesystem/JBD2/LVM writeback that cannot be submitted, with no timeout;
+`drbdsetup` stays in `D` until a reboot/power cycle.
 
 The missing guard is in DRBD: `drbd_nl_suspend_io_doit()` skips `bdev_freeze()`
 only when the block device was already frozen by a **user** suspend
-(`BDEV_FROZEN`), not when it is already suspended for an internal resize/resync
-or quorum. DRBD's own commit introducing the freeze says:
+(`BDEV_FROZEN`), not when it is already suspended internally (`suspend_cnt`)
+or at resource level (quorum, no-data, UUID generation). DRBD's own commit
+introducing the freeze says:
 
 > Since we probably get stuck if we try to freeze an already suspend device, we
 > also need to set a flag on which devices are already suspended.
@@ -47,6 +50,14 @@ That flag is only `BDEV_FROZEN`.
 Storage: LVM thin (`ssd-lvm-thin`, `vg1/thin`), ext4 on `/dev/drbd1017`,
 resource `pvc-5c5f4d81-cdfe-4e99-915b-d53c78d3a963` (`scroop/lidarr-config`,
 256 MiB, 2 diskful + 1 diskless tiebreaker).
+
+Re-checked 2026-12-06: 9.3.5 was released on 2026-11-17 and the admin path
+still calls `bdev_freeze()` guarded only by `BDEV_FROZEN`
+(`drbd_adm_suspend_io()`, `drbd/drbd_nl.c:6501`; it was
+`drbd_nl_suspend_io_doit()`, `drbd_nl.c:6636` in 9.3.4). 9.3.5 adds a
+barrier-ack wait after the freeze and an online-resize I/O drain
+(`19796a154e49`); neither changes the guard. Whether the drain removes the
+trigger in practice is unconfirmed.
 
 ## Trigger timeline (2026-11-01, UTC)
 
@@ -82,6 +93,54 @@ resource `pvc-5c5f4d81-cdfe-4e99-915b-d53c78d3a963` (`scroop/lidarr-config`,
 - Consequence: `lost-quorum` taints on c-01/c-02, ~10 s taint flapping on
   rpi-00, mass pod evictions/Pending. Recovery required a forced reboot and a
   physical power cycle (`docs/linstor-recovery.md` §6/§8).
+
+## Trigger surface: any suspension, not only resize
+
+`bdev_freeze()` is unsafe whenever `may_inc_ap_bio()` is false (`drbd_int.h`).
+That happens for the local `suspend_cnt` (internal `drbd_suspend_io()`) and
+for the resource-level `cached_susp`; either one is enough. The 2026-11-01
+capture shows the internal path: the two receiver threads were in
+`drbd_uuid_detect_finished_resyncs` (resync/UUID handling) and
+`receive_sizes` (size negotiation). The peer state at the time also showed
+`quorum:no blocked:upper`.
+
+### Local `suspend_cnt` (internal `drbd_suspend_io()`)
+
+| Path | 9.3.4 location |
+|---|---|
+| size negotiation / online resize | `drbd_determine_dev_size`, `drbd_nl.c:1796` |
+| AL size change | `disk_opts_check_al_size`, `2561` |
+| peer slot clearing | `clear_peer_slot`, `2983` |
+| attach/detach | `drbd_nl_attach_doit`, `3789` |
+| enforce resync (local) | `drbd_nl_invalidate_doit`, `6363` |
+| enforce resync (peer) | `drbd_nl_invalidate_peer_doit`, `6504` |
+| resume-io | `drbd_nl_resume_io_doit`, `6690` |
+| online verify start | `drbd_nl_start_ov_doit`, `7605` |
+| handshake bitmap change | `bitmap_mod_after_handshake`, `drbd_receiver.c:6088/6099` |
+| bitmap copy / forget | `copy_bitmap` / `forget_bitmap`, `drbd_main.c:5942/5908` |
+| resync finish / UUID detect | `drbd_uuid_detect_finished_resyncs`, `drbd_main.c:6187` |
+| bitmap IO | `drbd_bitmap_io`, `6424`; `drbd_bitmap_io_from_worker`, `drbd_state.c:4069` |
+
+"Enforcing a resync" is a suspension window: `drbd_nl_invalidate_doit()` and
+`drbd_nl_invalidate_peer_doit()` take `READ_AND_WRITE` suspension, wait for
+pending bitmap work **while suspended**, then run a cluster-wide
+`CS_WAIT_COMPLETE` state change to `WFBitMapT` / `WFBitMapS`. The peer
+round-trip inside that state change can hold the suspension for a long time.
+`drbd_uuid_detect_finished_resyncs()` suspends `WRITE_ONLY` while writing the
+bitmap at the end of a resync.
+
+### Resource-level `cached_susp`
+
+`resource_is_suspended()` (`drbd_state.c`) is true for:
+
+- `susp_user` - admin `suspend-io`;
+- `susp_quorum` - `on-no-quorum suspend-io` (Piraeus default);
+- `susp_nod` - `on-no-data-accessible suspend-io` (Piraeus default);
+- `susp_uuid` - `drbd_int.h`: "IO suspended because waiting new current UUID";
+- fencing suspension.
+
+A snapshot that lands in a quorum loss, a no-data window, or a UUID generation
+transition can therefore hit the same deadlock without any resize.
 
 ## Evidence
 
@@ -239,9 +298,14 @@ all `D`-state stacks **before** rebooting.
 3. The admin snapshot `suspend-io` calls `bdev_freeze()`.
 4. `bdev_freeze()` waits for the filesystem to freeze/sync, which requires the
    blocked writeback to complete.
-5. The internal `drbd_suspend_io()` waits for application I/O (including that
-   writeback) to drain.
-6. Nothing can progress. There is no timeout in the freeze path; the netlink
+5. The writeback cannot even be submitted while `suspend_cnt` is non-zero (or
+   `cached_susp` is set); the suspension is released only when its own
+   operation finishes.
+6. If that operation is itself blocked, the suspension never clears. For a
+   resize, the initiator's drain in `drbd_determine_dev_size()` can wait for a
+   write the peer's receiver answers only after its bitmap write; 9.3.5's
+   `19796a154e49` bounds that drain. The freeze guard is unchanged.
+7. Nothing can progress. There is no timeout in the freeze path; the netlink
    call stays in `D` state.
 
 ### Why the existing guard is insufficient
@@ -249,10 +313,10 @@ all `D`-state stacks **before** rebooting.
 The `BDEV_FROZEN` bit only prevents a **second user suspend-io** from freezing
 again. It does not represent:
 
-- `drbd_suspended()` from an internal resize/resync (`suspend_cnt`),
-- `on-no-quorum: suspend-io` / `on-no-data-accessible: suspend-io` suspension,
-- an in-flight size negotiation (`receive_sizes` /
-  `drbd_determine_dev_size`).
+- the internal `suspend_cnt` (resize/size negotiation, attach, invalidate,
+  online verify, bitmap work, resync-finish UUID handling),
+- resource-level `cached_susp` (`on-no-quorum` / `on-no-data-accessible`
+  suspend-io, user suspend, "waiting new current UUID", fencing).
 
 The upstream commit that added this behavior already warns about freezing an
 "already suspend device", but the implementation only checks the user-freeze
@@ -280,25 +344,28 @@ handler and its use of the kernel freeze path:
 - Open related report: <https://github.com/LINBIT/drbd/issues/159>
   (DRBD 9.3.4, `drbd_suspend_io` D-state, LINSTOR 1.35.2, reboot required;
   different trigger: attach + udev probing).
-- No existing report was found for `bdev_freeze` / `super_lock` in the DRBD
-  tracker as of 2026-11-06.
+- No report for `bdev_freeze` / `super_lock` in the tracker as of 2026-12-06
+  (searched `bdev_freeze`, `super_lock`, `freeze`, `device_shutdown`).
 - Relevant DRBD commits:
   - `27ca01bf67` "drbd: call bdev_freeze on user suspend-io command"
   - `e9d4b48d15` "drbd: let I/O drain when userspace freezes I/O on a DRBD device"
   - `28219cfbcd` "drbd: make call to bdev_freeze user-controllable"
   - `19796a154e49` "drbd: drain application I/O before committing a cluster-wide resize"
-    (in 9.3.5-rc.1; related resize/I/O-drain fix)
+    (in 9.3.5; related resize/I/O-drain fix)
   - `147ab386e0` "drbd: wait for the barrier acks with wait_for_barrier_acks() in suspend-io"
-- DRBD 9.3.5 status: `9.3.5-rc.1` exists in the ChangeLog and includes the
-  online-resize drain and suspend-io barrier changes; no stable 9.3.5 release
-  was available at the time of writing. Verify with LINBIT whether it fixes this
-  exact path before upgrading.
+- DRBD 9.3.5 status: released 2026-11-17. The guard is unchanged (see
+  "Affected versions"); 9.3.5 adds the online-resize I/O drain and a suspend-io
+  barrier-ack wait. Confirm with LINBIT whether the drain removes the trigger.
+- Related-family reports from the same 9.3.4 build (not this bug): #157
+  (diskless UUID mismatch), #145/#154/#169 (silent divergence / paused resync),
+  #148/#158 (stuck `WFBitMap`), #151 (`StandAlone` link not retried). See
+  `docs/linstor-drbd-upstream-issues.md`.
 
 Secondary: **LINBIT/linstor-server**. The snapshot orchestration
-(`SuspendManager` / `SuspendLayerUtils`) should avoid snapshotting while an
-online resize/resync is in progress, or use `--bdev-freeze=no` for volumes where
-crash-consistency is acceptable. Related issue:
-<https://github.com/LINBIT/linstor-server/issues/540> (closed; LUKS-layer
+(`SuspendManager` / `SuspendLayerUtils`) should avoid snapshotting while a
+resize, resync/invalidate, or quorum/no-data suspension is in progress, or use
+`--bdev-freeze=no` for volumes where crash-consistency is acceptable. Related
+issue: <https://github.com/LINBIT/linstor-server/issues/540> (closed; LUKS-layer
 suspend deadlock, not identical). LINSTOR 1.35.3 contains related snapshot /
 suspend fixes and an `ExactSize` resize-race fix; this cluster ran 1.35.2.
 
@@ -309,7 +376,8 @@ been packaged. The kernel side is Talos `6.18.58-talos`.
 ### Version check before reporting again
 
 When this recurs on a later DRBD version, inspect that version's
-`drbd_nl_suspend_io_doit()` (or its renamed equivalent) before filing:
+`drbd_nl_suspend_io_doit()` (renamed `drbd_adm_suspend_io()` in 9.3.5) before
+filing:
 
 - If `bdev_freeze()` is still guarded only by `BDEV_FROZEN` (or an equivalent
   user-suspend flag), the gap is probably still present.
@@ -381,20 +449,26 @@ kubectl -n piraeus-datastore logs deploy/linstor-controller \
 Copy/adapt this into `LINBIT/drbd/issues/new`.
 
 ```markdown
-Title: 9.3.4: suspend-io deadlocks with an internal resize / already-suspended
-       device (bdev_freeze -> super_lock); node requires reboot
+Title: 9.3.4/9.3.5: suspend-io deadlocks in bdev_freeze -> super_lock when the
+       volume is already I/O-suspended (resize, resync/invalidate, quorum);
+       drbdsetup stuck in D, node requires a power cycle
 
 Environment
 - DRBD kernel module: 9.3.4 (GIT-hash e59b287b...), drbd-utils 9.34.3
 - Kernel: 6.18.58-talos (Talos v1.14.5, DRBD extension 9.3.4-v1.14.5)
 - LINSTOR: 1.35.2, Piraeus CSI: 1.13.0, Velero 1.18.1
 - Backing: LVM thin, ext4 mounted on /dev/drbdNNNN, 2 diskful + 1 diskless
+- Options: quorum majority, on-no-quorum suspend-io,
+  on-no-data-accessible suspend-io
+- The same BDEV_FROZEN-only guard is still in 9.3.5 (drbd_nl.c:6501)
 
 What happened
 - A Velero CSI snapshot triggered `drbdadm suspend-io` on a mounted ext4
-  volume at the same time as an online DRBD resize / size alignment. The
+  volume while the device was already I/O-suspended. In the captured case the
   satellite log showed the snapshot registration and an `Aligning ...` size
   adjustment immediately before the hang; the DeviceManager cycle never ended.
+- A second occurrence was reported while a resync was being enforced
+  (invalidate); capture pending.
 - `drbdsetup suspend-io <minor>` stayed in D state indefinitely.
 - `drbdadm status` then fails with "Command 'drbdsetup status' did not
   terminate within 5 seconds".
@@ -415,40 +489,48 @@ Stacks
   (journal commit / direct IO)
 - receivers:
   drbd_suspend_io
-  drbd_determine_dev_size
-  receive_sizes
+  drbd_uuid_detect_finished_resyncs / drbd_determine_dev_size
+  receive_uuids / receive_sizes
 
 Analysis
-`drbd_nl_suspend_io_doit()` calls `bdev_freeze()` unless BDEV_FROZEN is set.
-BDEV_FROZEN only covers a previous user suspend; it does not cover an
-internal `drbd_suspend_io()` (online resize/size negotiation) or a quorum
-suspend. The freeze waits for the filesystem to drain, while JBD2/LVM writes
-are blocked in __drbd_make_request by the internal suspend, which is itself
-waiting for I/O to drain. This is a circular wait with no timeout.
+`drbd_adm_suspend_io()` calls `bdev_freeze()` unless BDEV_FROZEN is set.
+BDEV_FROZEN only covers a previous user suspend. It does not cover an
+internal `drbd_suspend_io()` (suspend_cnt: resize/size negotiation, attach,
+invalidate/invalidate-peer, online verify, bitmap work, resync-finish UUID
+handling) or a resource-level suspension (cached_susp: quorum, no-data, user,
+or "waiting new current UUID"). In either case may_inc_ap_bio() refuses new
+application I/O, so the writeback the freeze waits for cannot be submitted.
+The freeze has no timeout. This is not resize-specific.
 
 Questions
-1. Is this fixed by the 9.3.5-rc.1 online-resize I/O drain changes?
-2. Should suspend-io skip bdev_freeze when drbd_suspended() is true, or
-   serialize the freeze with an in-progress resize/resync?
+1. Should suspend-io skip bdev_freeze when drbd_suspended() is true or
+   suspend_cnt is non-zero, or wait for the internal suspension with a bound
+   and return a retryable error?
+2. Does 9.3.5's online-resize I/O drain (19796a154e49) remove the trigger,
+   given that the guard is unchanged?
 3. Should there be a timeout/failure instead of an indefinite D-state wait?
 4. Is `--bdev-freeze=no` the recommended workaround for this case?
+5. Is holding resource->adm_mutex across bdev_freeze() intentional? It makes
+   the whole resource unmanageable, not just this command.
 
 Related
-- LINBIT/drbd#159 (9.3.4, drbd_suspend_io D-state, reboot required)
+- LINBIT/drbd#159 (9.3.4, drbd_suspend_io D-state, different trigger)
 - LINBIT/linstor-server#540 (suspend layer deadlock)
-- Commits: 27ca01bf67, e9d4b48d15, 28219cfbcd, 19796a154e49
+- Commits: 27ca01bf67, e9d4b48d15, 28219cfbcd, 19796a154e49, 147ab386e0
 ```
 
 ## Mitigations and prevention
 
 ### Real fix
 
-- Track a DRBD release containing the fix (9.3.5-rc.1 has related resize /
-  suspend-io changes but was not confirmed for this exact stack).
+- Track a DRBD release containing the fix. 9.3.5 has related resize /
+  suspend-io changes but keeps the same guard; it is not confirmed for this
+  exact stack.
 - Wait for the Talos `drbd` extension to be bumped; the kernel is
   `6.18.58-talos`.
 - After upgrading, re-run the recurrence test: snapshot a mounted ext4 volume
-  while it is resizing/resyncing and watch for `D`-state.
+  during a resize, a resync/invalidate, and a quorum/no-data suspension, and
+  watch for `D`-state.
 
 ### Patch upgrades that are safe now
 
@@ -460,11 +542,28 @@ Related
 
 ### Workaround
 
-- `drbdadm suspend-io --bdev-freeze=no` is supported by drbd-utils, but
-  LINSTOR does not expose it (it calls `drbdadm suspend-io <res>` with the
-  default `bdev_freeze=yes`). Passing it avoids the freeze deadlock but yields
-  crash-consistent snapshots instead of quiesced ones; request upstream rather
-  than patching the satellite globally.
+- `drbdadm suspend-io --bdev-freeze=no` skips the `bdev_freeze()` call and
+  therefore the deadlock. The option exists since drbd-utils **9.34.0**
+  ("drbdsetup,v9: suspend-io: add --bdev-freeze option"); this cluster ships
+  9.34.3, so the tooling supports it.
+- LINSTOR does not expose it. `DrbdAdm.suspendIo()` executes
+  `drbdadm suspend-io <res>` without flags
+  (`satellite/.../layer/drbd/utils/DrbdAdm.java:633`), and there is no
+  per-resource, StorageClass or VolumeSnapshotClass property. Using it needs an
+  upstream linstor-server change or a satellite image patch, not a GitOps
+  setting.
+- It is a mitigation, not the fix. DRBD still suspends I/O, but the filesystem
+  is no longer frozen, so snapshots become crash-consistent (ext4 journal
+  replay; database crash recovery) instead of quiesced. It also protects only
+  this caller: `fsfreeze` / `FIFREEZE` on a mounted DRBD device reaches the
+  same `bdev_freeze()` path.
+- The race-free place to fix it is the kernel: guard on
+  `drbd_suspended()` / `suspend_cnt`, or wait for the internal suspension with
+  a bound and return a retryable error.
+- Operationally, avoid snapshots during repair/resync operations
+  (`invalidate`, `invalidate-peer`, `primary --force`,
+  `connect --discard-my-data`) and during quorum/no-data suspensions. The
+  4-hourly Velero schedule can collide with these windows.
 
 ### Reduce exposure
 
@@ -472,11 +571,33 @@ Related
   direct CSI-snapshot path. For small, frequently written config volumes,
   consider excluding them from CSI snapshots and using Kopia/fs-backup instead
   (slower restore, no DRBD `suspend-io`).
-- Avoid taking snapshots during maintenance that triggers a volume resize or
-  resync.
+- Avoid taking snapshots during maintenance that triggers a volume resize,
+  resync, invalidate, attach, online verify, or a quorum/no-data suspension.
+  The 4-hourly Velero schedule can collide with repair windows.
 - If the repeated LINSTOR size alignment (`262240 -> 266240 KiB`) reappears,
   investigate it as a resize loop; it was present immediately before the wedge
   and may be the trigger. Check `DrbdOptions/ExactSize` / LINSTOR 1.35.3.
+
+### Second occurrence - evidence pending (2026-12)
+
+A second deadlock was reported while a resync was being enforced, not during a
+resize. The capture is still pending; record it here when available. The
+2026-11-01 stacks already contain a resync-path suspension
+(`drbd_uuid_detect_finished_resyncs`), so this is consistent with the "any
+suspension" analysis.
+
+Collect, before any reboot:
+
+1. the command that enforced the resync (`drbdsetup invalidate ...`,
+   `invalidate-peer`, `primary --force`, `connect --discard-my-data`, or a
+   LINSTOR action);
+2. whether the affected volume was mounted, and on which node;
+3. `drbdsetup status --json` (`suspended:`, `blocked:`, `quorum:`,
+   `replication:`, `role:`);
+4. `dmesg` markers (`susp-io`, `susp-uuid`, `Began resync`, `uuid_compare`,
+   `conn(`, `disk(`) and any hung-task warning;
+5. D-state stacks (`drbdsetup`, `drbd_r_*`, `jbd2/drbd*`, `lvm`);
+6. versions and what initiated the `suspend-io`.
 
 ### Monitoring
 
@@ -498,12 +619,13 @@ Related
 Piraeus defaults `on-no-quorum: suspend-io` and `on-no-data-accessible:
 suspend-io`. Switching to `io-error` would make failures visible instead of
 hanging, but changes failure semantics for applications and is not a proven fix
-for the resize/freeze path. Do not change it without reproducing the bug with
-the quorum suspend as the active condition.
+for the suspension/freeze path. Do not change it without reproducing the bug
+with the quorum suspend as the active condition.
 
 ## References
 
 - `docs/linstor-recovery.md` — operational runbook, §6 and §8
+- `docs/linstor-drbd-upstream-issues.md` — symptom → upstream issue map
 - `docs/linstor-snapshot-gc.md` — snapshot cleanup
 - LINBIT/drbd issue #159 — <https://github.com/LINBIT/drbd/issues/159>
 - LINBIT/linstor-server issue #540 — <https://github.com/LINBIT/linstor-server/issues/540>

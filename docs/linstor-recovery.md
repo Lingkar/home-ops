@@ -12,6 +12,8 @@ satellite went `OFFLINE` and never reconnected. Covers:
 See also:
 - `docs/linstor-suspend-io-deadlock.md` - deep-dive on §8: evidence, root-cause
   analysis, recurrence checklist, and upstream issue template
+- `docs/linstor-drbd-upstream-issues.md` - mapping of local DRBD symptoms to
+  `LINBIT/drbd` issues, and what to file or comment on
 - `docs/linstor-orphan-cleanup.md` - deleting orphaned resource definitions / kernel leftovers
 - `docs/linstor-snapshot-gc.md` - snapshot garbage collection
 - `docs/control-plane-shutdown.md` - `drbdadm down` before shutdown
