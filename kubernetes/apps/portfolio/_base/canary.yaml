@@ -20,7 +20,7 @@ spec:
     # weights before the first check), 25% -> 50% (2 steps) => ~3-4 min
     # rollout; threshold 2 => bad change rolls back after ~2 failed checks
     # (~2 min).
-    interval: 60s
+    interval: 30s
     threshold: 2
     stepWeight: 25
     maxWeight: 50
