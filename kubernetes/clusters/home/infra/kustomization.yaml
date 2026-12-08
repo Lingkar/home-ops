@@ -5,6 +5,7 @@ resources:
   - crossplane.yaml
   - falco-system.yaml
   - falco.yaml
+  - flagger-system.yaml
   - flux-system
   - garage.yaml
   - generic-device-plugin.yaml

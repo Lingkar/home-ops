@@ -1,0 +1,10 @@
+image:
+  repository: ghcr.io/fluxcd/flagger
+  tag: 1.45.0
+meshProvider: gatewayapi:v1
+crd:
+  create: true
+metricsServer: "http://prometheus-operated.monitoring.svc.cluster.local:9090"
+logLevel: info
+serviceMonitor:
+  enabled: true

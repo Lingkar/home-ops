@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: flagger
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: flagger
+      version: 1.45.0
+      sourceRef:
+        kind: HelmRepository
+        name: flagger
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  valuesFrom:
+    - kind: ConfigMap
+      name: values-flagger
+    - kind: ConfigMap
+      name: values-flagger
+      valuesKey: env-values.yaml
