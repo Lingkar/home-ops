@@ -25,19 +25,23 @@ spec:
     stepWeight: 25
     maxWeight: 50
     metrics:
-      - name: request-success-rate
+      # NB: names must NOT be "request-success-rate"/"request-duration" —
+      # those are Flagger built-ins evaluated via the mesh-provider observer
+      # (http_request_duration_seconds_count), which doesn't exist here.
+      # Non-reserved names route to the inline query below.
+      - name: envoy-request-success-rate
         thresholdRange:
           min: 99
         interval: 60s
         query: |
-          sum(rate(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~".*_$${target}-canary_80",envoy_response_code_class="2"}[1m]))
-          / sum(rate(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~".*_$${target}-canary_80"}[1m]))
-      - name: request-duration
+          sum(rate(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~".*_{{ target }}-canary_80",envoy_response_code_class="2"}[1m]))
+          / sum(rate(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~".*_{{ target }}-canary_80"}[1m]))
+      - name: envoy-request-duration
         thresholdRange:
           max: 500
         interval: 60s
         query: |
-          histogram_quantile(0.99, sum(rate(envoy_cluster_upstream_rq_time_bucket{envoy_cluster_name=~".*_$${target}-canary_80"}[1m])) by (le))
+          histogram_quantile(0.99, sum(rate(envoy_cluster_upstream_rq_time_bucket{envoy_cluster_name=~".*_{{ target }}-canary_80"}[1m])) by (le))
     webhooks:
       - name: load-test
         url: http://flagger-loadtester.flagger-system:80/
