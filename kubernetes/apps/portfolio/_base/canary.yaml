@@ -16,9 +16,11 @@ spec:
       - name: external
         namespace: network
   analysis:
-    # Demo tuning: 30s steps, 25% -> 50% (2 steps) => ~1-2 min rollout;
-    # threshold 2 => bad change rolls back after ~2 failed checks (~1 min).
-    interval: 30s
+    # Demo tuning: 60s steps (the gateway needs time to apply HTTPRoute
+    # weights before the first check), 25% -> 50% (2 steps) => ~3-4 min
+    # rollout; threshold 2 => bad change rolls back after ~2 failed checks
+    # (~2 min).
+    interval: 60s
     threshold: 2
     stepWeight: 25
     maxWeight: 50
@@ -26,14 +28,14 @@ spec:
       - name: request-success-rate
         thresholdRange:
           min: 99
-        interval: 30s
+        interval: 60s
         query: |
           sum(rate(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~".*_$${target}-canary_80",envoy_response_code_class="2"}[1m]))
           / sum(rate(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~".*_$${target}-canary_80"}[1m]))
       - name: request-duration
         thresholdRange:
           max: 500
-        interval: 30s
+        interval: 60s
         query: |
           histogram_quantile(0.99, sum(rate(envoy_cluster_upstream_rq_time_bucket{envoy_cluster_name=~".*_$${target}-canary_80"}[1m])) by (le))
     webhooks:

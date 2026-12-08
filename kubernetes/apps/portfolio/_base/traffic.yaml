@@ -23,9 +23,12 @@ spec:
           command: ["/bin/sh", "-c"]
           args:
             - |
+              # ~1 req/s baseline: dense enough that Flagger's rate(...[1m])
+              # canary-metric windows always have samples — sparser traffic
+              # produced "no values found" halts during canary analysis.
               while true; do
                 curl -sk --resolve jan.${SECRET_DOMAIN}:443:192.168.69.8 -o /dev/null https://jan.${SECRET_DOMAIN}/
-                sleep 3
+                sleep 1
               done
           resources:
             requests:
