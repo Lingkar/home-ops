@@ -1,0 +1,35 @@
+# Synthetic baseline traffic for the canary demo — delete after the demo if
+# permanent synthetic traffic is unwanted. Traverses gateway -> envoy ->
+# HTTPRoute (via --resolve to the external gateway LB, keeping SNI correct).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jan-site-traffic
+  labels:
+    app: jan-site-traffic
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: jan-site-traffic
+  template:
+    metadata:
+      labels:
+        app: jan-site-traffic
+    spec:
+      containers:
+        - name: curl
+          image: curlimages/curl:8.13.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                curl -sk --resolve jan.${SECRET_DOMAIN}:443:192.168.69.8 -o /dev/null https://jan.${SECRET_DOMAIN}/
+                sleep 3
+              done
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 32Mi

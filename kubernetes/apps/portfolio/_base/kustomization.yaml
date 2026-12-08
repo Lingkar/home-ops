@@ -1,6 +1,8 @@
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
 resources:
   - app.yaml
+  - canary.yaml
+  - traffic.yaml
 configMapGenerator:
   - name: jan-site
     files:

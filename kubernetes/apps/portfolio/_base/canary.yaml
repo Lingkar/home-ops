@@ -1,0 +1,42 @@
+apiVersion: flagger.app/v1beta1
+kind: Canary
+metadata:
+  name: jan-site
+  namespace: portfolio
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: jan-site
+  service:
+    port: 80
+    hosts:
+      - jan.${SECRET_DOMAIN}
+    gatewayRefs:
+      - name: external
+        namespace: network
+  analysis:
+    interval: 1m
+    threshold: 5
+    stepWeight: 10
+    maxWeight: 50
+    metrics:
+      - name: request-success-rate
+        thresholdRange:
+          min: 99
+        interval: 1m
+        query: |
+          sum(rate(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~".*_${target}-canary_80",envoy_response_code_class="2"}[1m]))
+          / sum(rate(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~".*_${target}-canary_80"}[1m]))
+      - name: request-duration
+        thresholdRange:
+          max: 500
+        interval: 1m
+        query: |
+          histogram_quantile(0.99, sum(rate(envoy_cluster_upstream_rq_time_bucket{envoy_cluster_name=~".*_${target}-canary_80"}[1m])) by (le))
+    webhooks:
+      - name: load-test
+        url: http://flagger-loadtester.flagger-system:80/
+        timeout: 5s
+        metadata:
+          cmd: "hey -z 2m -c 5 -q 20 -insecure https://jan.${SECRET_DOMAIN}/"
