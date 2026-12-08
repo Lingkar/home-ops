@@ -1,0 +1,28 @@
+# DEMO ONLY — strategic merge patch that makes nginx serve 503 for every
+# request by replacing /etc/nginx/conf.d/default.conf with bad.conf from the
+# jan-site ConfigMap. Apply it together with the `bad.conf` entry in the
+# configMapGenerator (see kustomization.yaml — both must be commented out
+# together to return to the good state).
+#
+# The configMap name is rewritten by kustomize to the hashed name via the
+# nameReference in kustomizeconfig.yaml, same as the main `html` volume.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jan-site
+spec:
+  template:
+    spec:
+      containers:
+        - name: nginx
+          volumeMounts:
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: bad.conf
+      volumes:
+        - name: nginx-conf
+          configMap:
+            name: jan-site
+            items:
+              - key: bad.conf
+                path: bad.conf

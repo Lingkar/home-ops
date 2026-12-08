@@ -3,9 +3,29 @@ resources:
   - app.yaml
   - canary.yaml
   - traffic.yaml
+
+# ============================================================================
+# CANARY DEMO — scenario switch
+# ----------------------------------------------------------------------------
+# Exactly ONE index line must be active:
+#   - index.html     -> v1 maintenance page (pre-demo baseline)
+#   - index-v2.html  -> v2 page ("good change": starts a canary rollout)
+#
+# Bad-change demo (503 -> automatic rollback): keep the v2 index line active
+# and ALSO uncomment `bad.conf` below plus the patchesStrategicMerge block
+# further down (they belong together).
+# ============================================================================
 configMapGenerator:
   - name: jan-site
     files:
       - index.html=./index.html
+      # - index.html=./index-v2.html
+      # - bad.conf=./bad.conf
+
+# Bad-change demo: mounts bad.conf over /etc/nginx/conf.d/default.conf so
+# every request returns 503. Uncomment together with `bad.conf` above.
+# patchesStrategicMerge:
+#   - bad-deployment-patch.yaml
+
 configurations:
   - kustomizeconfig.yaml
