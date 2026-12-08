@@ -18,8 +18,8 @@ resources:
 configMapGenerator:
   - name: jan-site
     files:
-      - index.html=./index.html
-      # - index.html=./index-v2.html
+      # - index.html=./index.html
+      - index.html=./index-v2.html
       # - bad.conf=./bad.conf
 
 # Bad-change demo: mounts bad.conf over /etc/nginx/conf.d/default.conf so
