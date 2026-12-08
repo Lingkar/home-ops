@@ -20,7 +20,7 @@
   "links": [],
   "panels": [
     {
-      "content": "<div class=\"dashboard-header text-center\">\n<span>RED: $target.$namespace</span>\n</div>",
+      "content": "<div class=\"dashboard-header text-center\">\n<span>RED: $$target.$$namespace</span>\n</div>",
       "gridPos": {
         "h": 3,
         "w": 24,
@@ -95,7 +95,7 @@
       "tableColumn": "",
       "targets": [
         {
-          "expr": "round(sum(rate(envoy_cluster_upstream_rq{envoy_cluster_name=~\".*_${target}-primary_[0-9]+\"}[30s])), 0.001)",
+          "expr": "round(sum(rate(envoy_cluster_upstream_rq{envoy_cluster_name=~\".*_$${target}-primary_[0-9]+\"}[30s])), 0.001)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "",
@@ -179,7 +179,7 @@
       "tableColumn": "",
       "targets": [
         {
-          "expr": "sum(irate(envoy_cluster_upstream_rq{envoy_cluster_name=~\".*_${target}-primary_[0-9]+\",envoy_response_code!~\"5.*\"}[30s])) / sum(irate(envoy_cluster_upstream_rq{envoy_cluster_name=~\".*_${target}-primary_[0-9]+\"}[30s]))",
+          "expr": "sum(irate(envoy_cluster_upstream_rq{envoy_cluster_name=~\".*_$${target}-primary_[0-9]+\",envoy_response_code!~\"5.*\"}[30s])) / sum(irate(envoy_cluster_upstream_rq{envoy_cluster_name=~\".*_$${target}-primary_[0-9]+\"}[30s]))",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "",
@@ -261,7 +261,7 @@
       "tableColumn": "",
       "targets": [
         {
-          "expr": "round(sum(rate(envoy_cluster_upstream_rq{envoy_cluster_name=~\".*_${target}-canary_[0-9]+\"}[30s])), 0.001)",
+          "expr": "round(sum(rate(envoy_cluster_upstream_rq{envoy_cluster_name=~\".*_$${target}-canary_[0-9]+\"}[30s])), 0.001)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "",
@@ -345,7 +345,7 @@
       "tableColumn": "",
       "targets": [
         {
-          "expr": "sum(irate(envoy_cluster_upstream_rq{envoy_cluster_name=~\".*_${target}-canary_[0-9]+\",envoy_response_code!~\"5.*\"}[30s])) / sum(irate(envoy_cluster_upstream_rq{envoy_cluster_name=~\".*_${target}-canary_[0-9]+\"}[30s]))",
+          "expr": "sum(irate(envoy_cluster_upstream_rq{envoy_cluster_name=~\".*_$${target}-canary_[0-9]+\",envoy_response_code!~\"5.*\"}[30s])) / sum(irate(envoy_cluster_upstream_rq{envoy_cluster_name=~\".*_$${target}-canary_[0-9]+\"}[30s]))",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "",
@@ -407,7 +407,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "(sum(rate(envoy_cluster_upstream_cx_rx_bytes_total{envoy_cluster_name=~\".*_${target}-primary_[0-9]+\"}[30s])))",
+          "expr": "(sum(rate(envoy_cluster_upstream_cx_rx_bytes_total{envoy_cluster_name=~\".*_$${target}-primary_[0-9]+\"}[30s])))",
           "format": "time_series",
           "interval": "",
           "intervalFactor": 1,
@@ -497,7 +497,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "(sum(rate(envoy_cluster_upstream_cx_rx_bytes_total{envoy_cluster_name=~\".*_${target}-canary_[0-9]+\"}[30s])))",
+          "expr": "(sum(rate(envoy_cluster_upstream_cx_rx_bytes_total{envoy_cluster_name=~\".*_$${target}-canary_[0-9]+\"}[30s])))",
           "format": "time_series",
           "interval": "",
           "intervalFactor": 1,
@@ -547,7 +547,7 @@
       }
     },
     {
-      "content": "<div class=\"dashboard-header text-center\">\n<span>USE: $target.$namespace</span>\n</div>",
+      "content": "<div class=\"dashboard-header text-center\">\n<span>USE: $$target.$$namespace</span>\n</div>",
       "gridPos": {
         "h": 3,
         "w": 24,
@@ -602,7 +602,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(container_cpu_usage_seconds_total{cpu=\"total\",namespace=\"$namespace\",pod=~\"${target}-primary-[^-]+-[^-]+\", container!~\"POD|istio-proxy\"}[1m])) by (pod)",
+          "expr": "sum(rate(container_cpu_usage_seconds_total{cpu=\"total\",namespace=\"$$namespace\",pod=~\"$${target}-primary-[^-]+-[^-]+\", container!~\"POD|istio-proxy\"}[1m])) by (pod)",
           "format": "time_series",
           "hide": false,
           "intervalFactor": 1,
@@ -692,7 +692,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(container_cpu_usage_seconds_total{cpu=\"total\",namespace=\"$namespace\",pod=~\"${target}-[^-]+-[^-]+\", pod!~\"${target}-primary.*\", container!~\"POD|istio-proxy\"}[1m])) by (pod)",
+          "expr": "sum(rate(container_cpu_usage_seconds_total{cpu=\"total\",namespace=\"$$namespace\",pod=~\"$${target}-[^-]+-[^-]+\", pod!~\"$${target}-primary.*\", container!~\"POD|istio-proxy\"}[1m])) by (pod)",
           "format": "time_series",
           "hide": false,
           "intervalFactor": 1,
@@ -782,7 +782,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(container_memory_working_set_bytes{namespace=\"$namespace\",pod=~\"${target}-primary-[^-]+-[^-]+\", container!~\"POD|istio-proxy\"}) by (pod)",
+          "expr": "sum(container_memory_working_set_bytes{namespace=\"$$namespace\",pod=~\"$${target}-primary-[^-]+-[^-]+\", container!~\"POD|istio-proxy\"}) by (pod)",
           "format": "time_series",
           "hide": false,
           "interval": "",
@@ -874,7 +874,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(container_memory_working_set_bytes{namespace=\"$namespace\",pod=~\"${target}-[^-]+-[^-]+\", pod!~\"${target}-primary.*\", container!~\"POD|istio-proxy\"}) by (pod)",
+          "expr": "sum(container_memory_working_set_bytes{namespace=\"$$namespace\",pod=~\"$${target}-[^-]+-[^-]+\", pod!~\"$${target}-primary.*\", container!~\"POD|istio-proxy\"}) by (pod)",
           "format": "time_series",
           "hide": false,
           "interval": "",
@@ -975,14 +975,14 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate (container_network_receive_bytes_total{namespace=\"$namespace\",pod=~\"${target}-primary-[^-]+-[^-]+\"}[1m])) ",
+          "expr": "sum(rate (container_network_receive_bytes_total{namespace=\"$$namespace\",pod=~\"$${target}-primary-[^-]+-[^-]+\"}[1m])) ",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "received",
           "refId": "A"
         },
         {
-          "expr": "-sum (rate (container_network_transmit_bytes_total{namespace=\"$namespace\",pod=~\"${target}-primary-[^-]+-[^-]+\"}[1m]))",
+          "expr": "-sum (rate (container_network_transmit_bytes_total{namespace=\"$$namespace\",pod=~\"$${target}-primary-[^-]+-[^-]+\"}[1m]))",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "transmited",
@@ -1081,14 +1081,14 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate (container_network_receive_bytes_total{namespace=\"$namespace\",pod=~\"${target}-[^-]+-[^-]+\",pod!~\"${target}-primary.*\"}[1m])) ",
+          "expr": "sum(rate (container_network_receive_bytes_total{namespace=\"$$namespace\",pod=~\"$${target}-[^-]+-[^-]+\",pod!~\"$${target}-primary.*\"}[1m])) ",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "received",
           "refId": "A"
         },
         {
-          "expr": "-sum (rate (container_network_transmit_bytes_total{namespace=\"$namespace\",pod=~\"${target}-[^-]+-[^-]+\",pod!~\"${target}-primary.*\"}[1m]))",
+          "expr": "-sum (rate (container_network_transmit_bytes_total{namespace=\"$$namespace\",pod=~\"$${target}-[^-]+-[^-]+\",pod!~\"$${target}-primary.*\"}[1m]))",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "transmited",
@@ -1170,16 +1170,16 @@
         "allValue": null,
         "current": null,
         "datasource": "prometheus",
-        "definition": "query_result(sum(envoy_cluster_upstream_rq{envoy_cluster_name=\".*_${namespace}_[^_]+_[0-9]+\"}) by (envoy_cluster_name))",
+        "definition": "query_result(sum(envoy_cluster_upstream_rq{envoy_cluster_name=\".*_$${namespace}_[^_]+_[0-9]+\"}) by (envoy_cluster_name))",
         "hide": 0,
         "includeAll": false,
         "label": "Target",
         "multi": false,
         "name": "target",
         "options": [],
-        "query": "query_result(sum(envoy_cluster_upstream_rq{envoy_cluster_name=\".*_${namespace}_[^_]+_[0-9]+\"}) by (envoy_cluster_name))",
+        "query": "query_result(sum(envoy_cluster_upstream_rq{envoy_cluster_name=\".*_$${namespace}_[^_]+_[0-9]+\"}) by (envoy_cluster_name))",
         "refresh": 1,
-        "regex": "/.*_${namespace}_([^_]+?)(-primary|-canary)?_[0-9]+.*/",
+        "regex": "/.*_$${namespace}_([^_]+?)(-primary|-canary)?_[0-9]+.*/",
         "skipUrlSync": false,
         "sort": 1,
         "tagValuesQuery": "",

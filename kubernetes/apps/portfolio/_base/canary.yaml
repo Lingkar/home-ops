@@ -26,14 +26,14 @@ spec:
           min: 99
         interval: 1m
         query: |
-          sum(rate(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~".*_${target}-canary_80",envoy_response_code_class="2"}[1m]))
-          / sum(rate(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~".*_${target}-canary_80"}[1m]))
+          sum(rate(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~".*_$${target}-canary_80",envoy_response_code_class="2"}[1m]))
+          / sum(rate(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~".*_$${target}-canary_80"}[1m]))
       - name: request-duration
         thresholdRange:
           max: 500
         interval: 1m
         query: |
-          histogram_quantile(0.99, sum(rate(envoy_cluster_upstream_rq_time_bucket{envoy_cluster_name=~".*_${target}-canary_80"}[1m])) by (le))
+          histogram_quantile(0.99, sum(rate(envoy_cluster_upstream_rq_time_bucket{envoy_cluster_name=~".*_$${target}-canary_80"}[1m])) by (le))
     webhooks:
       - name: load-test
         url: http://flagger-loadtester.flagger-system:80/
