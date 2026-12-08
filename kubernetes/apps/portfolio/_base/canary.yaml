@@ -16,22 +16,24 @@ spec:
       - name: external
         namespace: network
   analysis:
-    interval: 1m
-    threshold: 5
-    stepWeight: 10
+    # Demo tuning: 30s steps, 25% -> 50% (2 steps) => ~1-2 min rollout;
+    # threshold 2 => bad change rolls back after ~2 failed checks (~1 min).
+    interval: 30s
+    threshold: 2
+    stepWeight: 25
     maxWeight: 50
     metrics:
       - name: request-success-rate
         thresholdRange:
           min: 99
-        interval: 1m
+        interval: 30s
         query: |
           sum(rate(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~".*_$${target}-canary_80",envoy_response_code_class="2"}[1m]))
           / sum(rate(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~".*_$${target}-canary_80"}[1m]))
       - name: request-duration
         thresholdRange:
           max: 500
-        interval: 1m
+        interval: 30s
         query: |
           histogram_quantile(0.99, sum(rate(envoy_cluster_upstream_rq_time_bucket{envoy_cluster_name=~".*_$${target}-canary_80"}[1m])) by (le))
     webhooks:
@@ -39,4 +41,7 @@ spec:
         url: http://flagger-loadtester.flagger-system:80/
         timeout: 5s
         metadata:
-          cmd: "hey -z 2m -c 5 -q 20 -insecure https://jan.${SECRET_DOMAIN}/"
+          # Bounded curl loop instead of `hey`: hey cannot pin the gateway LB
+          # address, and plain DNS from inside the cluster does not reach it
+          # (same reason traffic.yaml uses --resolve). ~600 requests over ~2m.
+          cmd: "for i in $(seq 1 600); do curl -sk --resolve jan.${SECRET_DOMAIN}:443:192.168.69.8 -o /dev/null https://jan.${SECRET_DOMAIN}/; done"
