@@ -6,6 +6,14 @@ garage:
 priorityClassName: platform-low
 deployment:
   replicaCount: 1
+# WARNING: persistence.*.size renders into the StatefulSet's
+# volumeClaimTemplates, which are immutable. To change one, expand the live
+# PVC first (ssd-lvm-thin-2 allows online expansion), then orphan-recreate the
+# StatefulSet so it adopts the existing claims:
+#   kubectl -n garage delete sts garage --cascade=orphan
+#   flux reconcile helmrelease garage -n garage --force
+# Otherwise the Helm upgrade fails with "field is immutable" and the release
+# stalls with Stalled=True / Ready=Unknown.
 persistence:
   meta:
     storageClass: ssd-lvm-thin-2
