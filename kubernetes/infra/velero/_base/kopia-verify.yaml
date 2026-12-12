@@ -160,7 +160,7 @@ spec:
                   mountPath: /data
           containers:
             - name: verify
-              image: kopia/kopia:0.16.1@sha256:566406c5be7b9e78cf50e51871899610ee1239eb550df023b51a4261fbebc692
+              image: kopia/kopia:0.22.3@sha256:4dcc208c1b191770bf4d0854f8deec06b4a16b35be4b63abdcfa9755cee7960e
               command: ["/bin/sh", "/scripts/verify.sh"]
               env:
                 - name: S3_BUCKET
@@ -254,7 +254,7 @@ spec:
                   mountPath: /data
           containers:
             - name: verify
-              image: kopia/kopia:0.16.1@sha256:566406c5be7b9e78cf50e51871899610ee1239eb550df023b51a4261fbebc692
+              image: kopia/kopia:0.22.3@sha256:4dcc208c1b191770bf4d0854f8deec06b4a16b35be4b63abdcfa9755cee7960e
               command: ["/bin/sh", "/scripts/verify.sh"]
               env:
                 - name: S3_BUCKET
