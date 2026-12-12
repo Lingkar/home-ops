@@ -966,7 +966,7 @@
           "color": "#f9d9f9"
         },
         {
-          "alias": "transmited",
+          "alias": "transmitted",
           "color": "#f29191"
         }
       ],
@@ -985,7 +985,7 @@
           "expr": "-sum (rate (container_network_transmit_bytes_total{namespace=\"$$namespace\",pod=~\"$${target}-primary-[^-]+-[^-]+\"}[1m]))",
           "format": "time_series",
           "intervalFactor": 1,
-          "legendFormat": "transmited",
+          "legendFormat": "transmitted",
           "refId": "B"
         }
       ],
@@ -1072,7 +1072,7 @@
           "color": "#f9d9f9"
         },
         {
-          "alias": "transmited",
+          "alias": "transmitted",
           "color": "#f29191"
         }
       ],
@@ -1091,7 +1091,7 @@
           "expr": "-sum (rate (container_network_transmit_bytes_total{namespace=\"$$namespace\",pod=~\"$${target}-[^-]+-[^-]+\",pod!~\"$${target}-primary.*\"}[1m]))",
           "format": "time_series",
           "intervalFactor": 1,
-          "legendFormat": "transmited",
+          "legendFormat": "transmitted",
           "refId": "B"
         }
       ],
