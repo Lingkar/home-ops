@@ -65,6 +65,8 @@
 - [x] Set-up barmancloud cnpg backup/restore plugin (needs S3 object storage)
     - [x] Wire `keycloak-system` (`weekly` full + continuous WAL to Hetzner S3): docs/cnpg-backup-restore.md
     - [x] Wire remaining CNPG clusters (`immich`, `harbor-system`, `kagent`) via the shared component
+- [ ] Set-up proper llm monitoring, including node memory usage
+- [ ] Netbird health-check?
 
 - [/] Go through namespaces and add all missing netpol's, final goal is clusterwide netpol disallowing all traffic.
 - [ ] https://github.com/owncloud/ocis -> opencloud ?
