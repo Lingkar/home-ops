@@ -157,6 +157,23 @@
       "automerge": false,
       "autoApprove": false
     },
+    {
+      "description": "Flux distribution is bounded by the flux-operator chart",
+      "matchDepNames": [
+        "controlplaneio-fluxcd/distribution"
+      ],
+      "automerge": false,
+      "autoApprove": false,
+      "addLabels": [
+        "renovate/flux-manual"
+      ],
+      "prBodyNotes": [
+        "The flux-operator image only builds Flux versions baked into it (`config/data/flux` -> `/data/flux`).",
+        "Before merging, confirm the pinned flux-operator/flux-instance chart version embeds this Flux version:",
+        "0.62.x -> 2.10.0 | 0.63.x-0.64.x -> 2.10.1 | 0.65.0 -> 2.10.2",
+        "If it does not, bump the charts first: `kubernetes/infra/flux-system/{flux-operator,flux-instance}/_base/source.yaml` and `bootstrap/helmfile.d/02-gitops-infra.yaml`."
+      ]
+    },
     // Commit messages & labels
     {
       "matchUpdateTypes": [
