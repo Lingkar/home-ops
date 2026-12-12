@@ -25,5 +25,4 @@ statefulset:
       cpu: 10m
       memory: 192Mi
     limits:
-      cpu: null
       memory: 192Mi
