@@ -65,11 +65,12 @@
 - [x] Set-up barmancloud cnpg backup/restore plugin (needs S3 object storage)
     - [x] Wire `keycloak-system` (`weekly` full + continuous WAL to Hetzner S3): docs/cnpg-backup-restore.md
     - [x] Wire remaining CNPG clusters (`immich`, `harbor-system`, `kagent`) via the shared component
-- [ ] Set-up proper llm monitoring, including node memory usage
 - [x] Netbird health-check
     - Probes on the netbird Deployment use NetBird's own `netbird status --check` (`startup` = management + signal connected and >=1 relay available): startup and readiness at 10s/30s, liveness restarts the container after 10m of disconnection.
     - Alerts `NetbirdPeerNotReady` and `NetbirdRestartLoop` (PrometheusRule in the netbird namespace) go to ntfy; when the restart loop alert fires, a pod restart is the known workaround.
 
+- [ ] Set-up proper llm monitoring, including node memory usage
+- [ ] c-02 should take into account correct allocatable memory given unified memory usage of the GPU.
 - [/] Go through namespaces and add all missing netpol's, final goal is clusterwide netpol disallowing all traffic.
 - [ ] https://github.com/owncloud/ocis -> opencloud ?
 
@@ -116,25 +117,6 @@ Start in auditing mode:
 - ingress allow from gateway
 - egress deny cross-namespace
 - ingress deny cross-namespace
-
-## LLM: Qwen3.8-Flash-Next (UD-IQ3_XXS, SSD-streamed engram) — superseded
-Superseded by the Qwen4/Gufo setup below; kept for rollback history.
-Switched `llm` from Qwen3-32B-Q4_K_M to Qwen3.8-Flash-Next on
-`rocm-10.0-engramhalo`. This is a 125B/6B-active MoE plus a ~26.8 GiB engram
-(n-gram) table; the EngramHalo build keeps that table SSD-backed via lazy mmap
-(`-lm mmap --lazy-mode on`, ~1 GiB resident) so the ~76 GiB GGUF fits in
-the ~75 GB budget. `--no-mmap` must never be used here: it disables the lazy path.
-
-- [ ] Confirm resident RSS is ~50 GiB, not ~76 GiB (engram actually lazy)
-- [ ] Confirm model loads and `/v1/models` returns alias `qwen3.8-flash-next`
-- [ ] Quality sanity check (code, tool call, prose) — no ROCm wrong-logit mode
-- [ ] Measure decode/prefill at depth; check DRBD/LINSTOR lazy-read latency impact
-      (fork's numbers assume local NVMe; fallback is a node-local PV on c-02)
-- [ ] Remove `pvc-model.yaml` / old `llm-models` PVC once stable
-- [ ] Revisit quant if headroom: UD-IQ4_XS (better quality, ~61 GiB resident)
-
-Images/args live in `kubernetes/apps/llm/_base/deployment.yaml`; per-model PVC in
-`pvc-model-qwen38-flash-next-iq3-xxs.yaml`. Old Qwen3-32B PVC is retained for rollback.
 
 ## LLM: Qwen4-35B-A3B on Gufo (UD-Q4_K_XL, embedded MTP, vision)
 Switched `llm` to the Gufo engine (PR `gufo-org/gufo#1614`, merged
