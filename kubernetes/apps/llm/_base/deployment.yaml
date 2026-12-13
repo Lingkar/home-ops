@@ -148,6 +148,7 @@ spec:
               memory: 64Gi
             limits:
               generic-device/gpu-amd: 1
+              memory: 64Gi
           securityContext:
             runAsUser: 0
             runAsGroup: 0

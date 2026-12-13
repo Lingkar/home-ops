@@ -16,7 +16,7 @@ linstorCluster:
             resources:
               requests:
                 cpu: 256m
-                memory: 2Gi
+                memory: 4Gi
               limits:
                 memory: 4Gi
   affinityController:
@@ -192,7 +192,7 @@ linstorSatelliteConfigurations:
             resources:
               requests:
                 cpu: 200m
-                memory: 256Mi
+                memory: 512Mi
               limits:
                 memory: 512Mi
           - name: drbd-reactor
@@ -227,7 +227,7 @@ linstorSatelliteConfigurations:
             resources:
               requests:
                 cpu: 200m
-                memory: 512Mi
+                memory: 1Gi
               limits:
                 memory: 1Gi
           - name: drbd-reactor
@@ -261,7 +261,7 @@ linstorSatelliteConfigurations:
             resources:
               requests:
                 cpu: 200m
-                memory: 512Mi
+                memory: 1Gi
               limits:
                 memory: 1Gi
           - name: drbd-reactor

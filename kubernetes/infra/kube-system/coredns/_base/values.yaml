@@ -10,7 +10,11 @@ service:
 replicaCount: 2
 resources:
   limits:
-    cpu: 2000m
+    # The chart default injects limits.cpu: 100m. Helm's values merge deletes
+    # a null'd key, so this renders without a cpu limit — do not drop the
+    # line, the default would come back. (Cf. d50c1a26: a null with no chart
+    # default to cancel renders verbatim and breaks drift detection.)
+    cpu: null
     memory: 128Mi
   requests:
     cpu: 100m

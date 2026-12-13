@@ -27,6 +27,7 @@ prometheus:
     resources:
       requests:
         cpu: 150m
+        memory: 2Gi
       limits:
         memory: 2Gi
     storageSpec:
@@ -132,5 +133,6 @@ prometheus-node-exporter:
   resources:
     requests:
       cpu: 10m
+      memory: 32Mi
     limits:
       memory: 32Mi

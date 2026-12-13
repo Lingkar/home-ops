@@ -77,5 +77,4 @@ spec:
       cpu: 10m
       memory: 704Mi
     limits:
-      cpu: 2
       memory: 704Mi

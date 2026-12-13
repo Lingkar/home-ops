@@ -26,5 +26,6 @@ podAnnotations:
 resources:
   requests:
     cpu: 10m
+    memory: 80Mi
   limits:
     memory: 80Mi

@@ -2,7 +2,7 @@
 resources:
   requests:
     cpu: 20m
-    memory: 96Mi
+    memory: 160Mi
   limits:
     memory: 160Mi
 priorityClassName: platform-low
