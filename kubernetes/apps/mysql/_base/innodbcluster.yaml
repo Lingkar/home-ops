@@ -37,9 +37,9 @@ spec:
         resources:
           requests:
             cpu: 15m
-            memory: 1408Mi
+            memory: 1760Mi
           limits:
-            memory: 1408Mi
+            memory: 1760Mi
   datadirVolumeClaimTemplate:
     storageClassName: ssd-lvm-thin-2
     accessModes:
