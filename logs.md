@@ -73,7 +73,13 @@
 - [/] Go through namespaces and add all missing netpol's, final goal is clusterwide netpol disallowing all traffic.
 - [ ] https://github.com/owncloud/ocis -> opencloud ?
 
-- [ ] Set-up own git https://code.forgejo.org/forgejo-helm/forgejo-helm
+- [x] Set-up own git https://code.forgejo.org/forgejo-helm/forgejo-helm
+      Forgejo 15.0.12, namespace `forgejo`, on git.buijnsters.com (internal gateway),
+      git over SSH via TCPRoute on the gateway's port 22 listener. Runbook: docs/forgejo.md
+    - [ ] Enable Actions and deploy an act_runner (currently `ENABLED=false`)
+    - [ ] OIDC login through keycloak.buijnsters.com
+    - [ ] LFS/attachments to Garage S3 instead of the PVC
+    - [ ] Mirror home-ops here and wire up Renovate/Forgejo Actions
 - [/] Set-up clean-up job for delete PV's with Retain
         Additionally the linstor resource definition might need to be removed including its snapshots.
         Manual runbook added for now: docs/linstor-snapshot-gc.md (also covers orphaned LINSTOR snapshots).
