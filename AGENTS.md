@@ -6,6 +6,7 @@ GitOps homelab: Kubernetes (Talos Linux) + Flux CD. `main` branch is live; Flux 
 
 - **All CLI tools come from `mise`** (`.mise.toml` pins exact versions of task, flux, sops, age, topf, talosctl, helm, helmfile, kubectl, kustomize, kubeconform, yq, jq, cilium-cli, pre-commit). Run `mise` before using tools; do not assume system-installed versions.
 - **Credentials/keys live OUTSIDE this repo**, in the sibling directory `../home-ops-secrets/` (`age.key`, `kubeconfig`, `talos` dir only `talosconfig`). `KUBECONFIG`, `SOPS_AGE_KEY_FILE`, `TALOSCONFIG` env vars point there (set by `.mise.toml`). Anything needing cluster access or SOPS decryption silently fails without this dir.
+- **Git worktrees**: `.mise.toml` resolves `../home-ops-secrets` relative to the checkout containing it, so from a worktree under `.opencode/worktrees/` the path breaks. A local (gitignored) symlink `.opencode/worktrees/home-ops-secrets -> ../../../home-ops-secrets` makes it resolve from any worktree. Without it, talosctl/kubectl silently fall back to `~/.talos/config` / `~/.kube/config` (the stale Sep-2025 talos config with dead endpoints was archived to `~/.talos/config.stale-2025-09.bak` on 2026-12-13).
 - The empty `kubeconfig/` directory in the repo root is **not** used; the real kubeconfig comes from the sibling dir.
 
 ## Command runner
