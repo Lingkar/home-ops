@@ -1,4 +1,5 @@
 resources:
+  - forgejo.yaml
   - home-assistant.yaml
   - home-ops-private.yaml
   - immich.yaml

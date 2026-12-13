@@ -1,0 +1,17 @@
+# Written explicitly instead of using the chart's `tcpRoute.enabled`: that template renders
+# gateway.networking.k8s.io/v1alpha2, which the Gateway API CRDs no longer serve as storage
+# version. Requires the `ssh` TCP listener on the `internal` Gateway (port 22) to exist.
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/gateway.networking.k8s.io/tcproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
+metadata:
+  name: forgejo-ssh
+spec:
+  parentRefs:
+    - name: internal
+      namespace: network
+      sectionName: ssh
+  rules:
+    - backendRefs:
+        - name: forgejo-ssh
+          port: 22

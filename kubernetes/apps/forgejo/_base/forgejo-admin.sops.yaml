@@ -1,0 +1,27 @@
+# Admin user for Forgejo, created by the chart on first boot.
+# Password is reset to this value on every pod restart (passwordMode: keepUpdated).
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/refs/heads/master/master-standalone/secret-v1.json
+apiVersion: v1
+kind: Secret
+metadata:
+  name: forgejo-admin
+type: Opaque
+stringData:
+  username: ENC[AES256_GCM,data:Rhpb4ncoEA==,iv:sjqWSMahuImkrawIL7AI3ThZ7ItXeOwVuwgdfwxRLsM=,tag:BnCPlal6uHIl7FDwo61w/Q==,type:str]
+  password: ENC[AES256_GCM,data:EizdqrVBxJQ6S+RgLI9MJOY67kacCp8PepvGWnHCQU8=,iv:QpM+G4GnoU5U7D9DVQODEqvT14+XX2kwLOcdQgTBH/E=,tag:incevjc9Ep4ddVsSh/WcLw==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBqdUJxU1BIenVxWjN3Mlkw
+        TDY1MzFUc2YyRStpY2Q1RVpmNDNBTVNOalRnCkxmQzhUOU5GYmJMbDJRVmx2S1Ri
+        T0E1b3o3VTErc2dtVTlzVEJ3T3pvYXcKLS0tIFUyL3BGNll4Z2VWcG9sdUhjU25k
+        NGVjSVdmQmhSdDEycXdtak9HaGx0NkUKj8TFcD9E0M+4ue4xXy58eyem2M5KIHb7
+        VMGUh1KMWl13SEQONcrJEL3Ikc8DxiWcN4faFyGwdy1PQfUJWQtiBA==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age10gr3hs4ug9z2mhzjxe9gcz5wh2vj9c2rlxzh93l0rkm7cap3rdvsecduzs
+  encrypted_regex: ^(data|stringData|spec)$
+  lastmodified: "2026-12-13T10:03:41Z"
+  mac: ENC[AES256_GCM,data:37Z4MEWxqx0G+Sk1d8hYXja0hcUTkrbubDK0OEgAuOGNlskeN7kXGQOD11mgVB05WSxReu1VL/9KtKZgqqRCB6RbI/pUHRtgULqks+ix77p62onLTCglC4YmS3W10wbcN6D3v3YcwYdGFOSXzcdSmY4F7J0ogNL6mytmj6LajMc=,iv:g58Rc6Z6MVtJdC8dBKCdDN8D6tvNueUzuIteo4iP9X0=,tag:1sqUbtLi3ZfYHqHc7/s20A==,type:str]
+  mac_only_encrypted: true
+  version: 3.13.3
