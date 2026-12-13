@@ -1,5 +1,10 @@
 # Cluster follows the immich/keycloak pattern: one CNPG instance per app, small,
 # platform-low priority, on the DRBD-replicated LINSTOR class.
+#
+# No `Database` CR here: CNPG's initdb bootstrap already creates the `app` database
+# and `app` role (`spec.name`/`owner` default to `app`), which is what the chart's
+# `database.NAME`/`USER` point at, and Forgejo needs no extensions. A `Database`
+# with a different name cannot be corrected later either: `spec.name` is immutable.
 # yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/postgresql.cnpg.io/cluster_v1.json
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
@@ -17,14 +22,3 @@ spec:
       memory: 512Mi
     limits:
       memory: 512Mi
----
-# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/postgresql.cnpg.io/database_v1.json
-apiVersion: postgresql.cnpg.io/v1
-kind: Database
-metadata:
-  name: cnpg-forgejo
-spec:
-  name: forgejo
-  owner: forgejo
-  cluster:
-    name: cnpg-forgejo

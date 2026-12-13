@@ -305,3 +305,20 @@ Related noise, not the cause: rpi-00 logs `Could not determine block device info
 storage pool 'ssd-lvm-thin': Failed to create lvm volume` every ~3min. It is FullSync
 applying c-01/c-02's pool definitions (c-01 logs the same for c-02's pools; LINSTOR only
 knows `DfltDisklessStorPool` on rpi-00). Noise, but it keeps the Pi doing LVM work.
+
+# Cilium TCPRoute is gated at operator startup (2026-12-13)
+
+Forgejo's SSH `TCPRoute` attached to nothing despite a correct listener: `attachedRoutes=0`
+on the `ssh` listener, empty route status, and no `:22` listener in the
+`cilium-gateway-internal` CiliumEnvoyConfig. The operator logs only "Enqueued gateway for
+Route ... route=forgejo" (the HTTPRoute) — never the TCPRoute.
+
+Cause: the operator feature-detects the optional Gateway API CRDs (`tcproutes` at
+`gateway.networking.k8s.io/v1`) once at startup. Until the `gateway-api-crds` bundle bump to
+1.6.2 the cluster served TCPRoute only as `v1alpha2` (it went GA/`v1` in Gateway API 1.6.0),
+so the then-running operator had TCPRoute support disabled. Bumping the CRD alone does not
+re-run detection.
+
+Fix: restart the operator after the CRD bump, then check `attachedRoutes=1` on the `ssh`
+listener and a `portValue: 22` listener in the CiliumEnvoyConfig above. Keep the
+`renovate.json` ceiling until Cilium knows a newer bundle.

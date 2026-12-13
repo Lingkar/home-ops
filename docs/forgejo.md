@@ -10,7 +10,7 @@ web UI at `https://git.buijnsters.com`, git over SSH at
 | Flux Kustomization | `kubernetes/clusters/home/apps/forgejo.yaml` | `apps` ExternalArtifact, `components: common, cnpg-backup, cnpg-backup-schedule` |
 | Manifests | `kubernetes/apps/forgejo/_base/` | |
 | Values | `kubernetes/apps/forgejo/_base/values.yaml` | `app.ini` sections map 1:1 under `gitea.config.*` |
-| Database | CNPG `Cluster` `cnpg-forgejo` | 1 instance, `2Gi` `ssd-lvm-thin-2`, barman backups (see `cnpg-backup-restore.md`) |
+| Database | CNPG `Cluster` `cnpg-forgejo` | 1 instance, `2Gi` `ssd-lvm-thin-2`, barman backups (see `cnpg-backup-restore.md`); DB/user is `app` (CNPG initdb default) |
 | Data | PVC `forgejo-data`, `20Gi` `ssd-lvm-thin-2` | repos, LFS, attachments, `app.ini`, SSH host keys |
 | Web route | HTTPRoute `forgejo` | `internal` Gateway, port 3000 behind TLS |
 | SSH route | TCPRoute `forgejo-ssh` | `internal` Gateway listener `ssh` (TCP :22) -> service `forgejo-ssh` :22 -> container :2222 |
@@ -20,6 +20,15 @@ TCPRoute is only served as `gateway.networking.k8s.io/v1`, so the chart's own
 `tcpRoute.enabled` is **not** used (its template renders the deprecated `v1alpha2`).
 Renovate is pinned below Gateway API `1.7.0` because Cilium 1.20 only knows 1.6.x —
 bump Cilium first, then lift the pin in `renovate.json`.
+
+The Cilium operator checks for the optional `tcproutes` CRD **once at startup**. TCPRoute
+only became `v1` in Gateway API 1.6.0, so after bumping the `gateway-api-crds` bundle
+restart the operator — otherwise the route stays unattached (`attachedRoutes=0`, no
+`:22` listener in the gateway's CiliumEnvoyConfig):
+
+```sh
+kubectl -n kube-system rollout restart deployment/cilium-operator
+```
 
 ## Admin user
 

@@ -59,8 +59,9 @@ gitea:
     database:
       DB_TYPE: postgres
       HOST: cnpg-forgejo-rw
-      NAME: forgejo
-      USER: forgejo
+      # CNPG's initdb bootstrap creates only the `app` role/database (see database.yaml)
+      NAME: app
+      USER: app
     service:
       DISABLE_REGISTRATION: true
       REQUIRE_SIGNIN_VIEW: true
