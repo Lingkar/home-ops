@@ -30,6 +30,31 @@ spec:
               memory: 192Mi
             limits:
               memory: 192Mi
+          # NetBird ships its own health checks: `--check startup` requires
+          # management + signal connected and at least one relay available,
+          # `--check live` only asks the daemon whether it responds. Without a
+          # probe the pod reports Ready while the agent has silently lost its
+          # tailnet connection (2026-12-10). Liveness restarts the container
+          # after 10 min of disconnection; the NetbirdRestartLoop alert signals
+          # when that does not help.
+          startupProbe:
+            exec:
+              command: ["netbird", "status", "--check", "startup"]
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: ["netbird", "status", "--check", "startup"]
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command: ["netbird", "status", "--check", "startup"]
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 20
           envFrom:
             - secretRef:
                 name: netbird-setup-key

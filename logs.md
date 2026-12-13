@@ -66,7 +66,9 @@
     - [x] Wire `keycloak-system` (`weekly` full + continuous WAL to Hetzner S3): docs/cnpg-backup-restore.md
     - [x] Wire remaining CNPG clusters (`immich`, `harbor-system`, `kagent`) via the shared component
 - [ ] Set-up proper llm monitoring, including node memory usage
-- [ ] Netbird health-check?
+- [x] Netbird health-check
+    - Probes on the netbird Deployment use NetBird's own `netbird status --check` (`startup` = management + signal connected and >=1 relay available): startup and readiness at 10s/30s, liveness restarts the container after 10m of disconnection.
+    - Alerts `NetbirdPeerNotReady` and `NetbirdRestartLoop` (PrometheusRule in the netbird namespace) go to ntfy; when the restart loop alert fires, a pod restart is the known workaround.
 
 - [/] Go through namespaces and add all missing netpol's, final goal is clusterwide netpol disallowing all traffic.
 - [ ] https://github.com/owncloud/ocis -> opencloud ?

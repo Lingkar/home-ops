@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: netbird
+spec:
+  groups:
+    - name: netbird.rules
+      rules:
+        - alert: NetbirdPeerNotReady
+          annotations:
+            summary: "NetBird peer is not ready, tailnet access to the homelab may be down"
+            description: >-
+              `netbird status --check startup` has been failing for 10m, meaning
+              management, signal or all relays are unreachable. Remote clients
+              cannot reach the homelab over the tailnet. Check `netbird status -d`
+              in the netbird pod; a pod restart is the known workaround.
+          expr: |
+            kube_pod_container_status_ready{namespace="netbird",container="netbird"} == 0
+          for: 10m
+          labels:
+            severity: warning
+        - alert: NetbirdRestartLoop
+          annotations:
+            summary: "NetBird keeps restarting, the connection has not recovered"
+            description: >-
+              More than 2 container restarts in the last hour: the liveness probe
+              is not fixing the connection, so the outage is external (WAN,
+              DNS/CoreDNS or the NetBird cloud management/signal service).
+          expr: |
+            sum(increase(kube_pod_container_status_restarts_total{namespace="netbird"}[1h])) > 2
+          labels:
+            severity: warning

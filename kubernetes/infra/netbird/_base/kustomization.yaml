@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - deployment.yaml
   # - helmrelease.yaml
+  - prometheus-rule.yaml
   - secret.sops.yaml
   # - source.yaml
 # configMapGenerator:
