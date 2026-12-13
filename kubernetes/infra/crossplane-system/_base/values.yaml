@@ -34,6 +34,6 @@ extraObjects:
                   resources:
                     requests:
                       cpu: 30m
-                      memory: 224Mi
+                      memory: 280Mi
                     limits:
-                      memory: 224Mi
+                      memory: 280Mi
