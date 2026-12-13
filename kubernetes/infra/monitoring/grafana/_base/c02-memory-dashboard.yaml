@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: c02-memory
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: "grafana"
+  folder: LLM
+  configMapRef:
+    name: c02-memory-dashboard
+    key: dashboard.json

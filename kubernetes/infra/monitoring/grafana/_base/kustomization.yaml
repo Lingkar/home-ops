@@ -2,3 +2,11 @@ resources:
   - secret.sops.yaml
   - grafana.yaml
   - httproute.yaml
+  - c02-memory-dashboard.yaml
+configMapGenerator:
+  - name: c02-memory-dashboard
+    behavior: create
+    files:
+      - dashboard.json=c02-memory-dashboard.json
+configurations:
+  - kustomizeconfig.yaml

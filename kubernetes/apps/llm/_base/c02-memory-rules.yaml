@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: c02-memory
+spec:
+  groups:
+    - name: c02-memory.rules
+      rules:
+        # c-02 is a Strix Halo APU: the GPU maps node RAM through the amdgpu
+        # GTT, which is NOT charged to the Gufo pod cgroup, so the scheduler
+        # cannot see it. These alerts watch the GTT cap directly (node_drm_*
+        # from the node-exporter DRM collector) and the node's real memory.
+        - alert: C02GpuUnifiedMemoryHigh
+          expr: |
+            node_drm_memory_gtt_used_bytes{instance="192.168.68.254:9100"}
+            / node_drm_memory_gtt_size_bytes{instance="192.168.68.254:9100"} > 0.90
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "c-02 GPU unified memory is above 90% of its cap"
+            description: >-
+              GTT used is {{ $value | humanizePercentage }} of the GTT cap.
+              GTT is not charged to the Gufo pod cgroup, so the scheduler does
+              not account for it. Reduce Gufo sessions/context/cache or raise
+              the cap if this persists.
+        - alert: C02GpuUnifiedMemoryCritical
+          expr: |
+            node_drm_memory_gtt_used_bytes{instance="192.168.68.254:9100"}
+            / node_drm_memory_gtt_size_bytes{instance="192.168.68.254:9100"} > 0.97
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "c-02 GPU unified memory is at the GTT cap"
+            description: >-
+              GTT used is {{ $value | humanizePercentage }} of the GTT cap.
+              Gufo may start failing allocations; raise the cap or reduce
+              sessions/context/cache.
+        - alert: C02GufoHostMemoryHigh
+          expr: |
+            container_memory_usage_bytes{namespace="llm", container="gufo"}
+            / on(namespace, pod, container) group_left
+              kube_pod_container_resource_limits{namespace="llm", container="gufo", resource="memory"} > 0.90
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Gufo host memory is above 90% of its limit"
+            description: >-
+              Gufo cgroup usage (including page cache) is
+              {{ $value | humanizePercentage }} of its memory limit. OOM risk
+              if it keeps climbing.
+        - alert: C02GufoHostMemoryCritical
+          expr: |
+            container_memory_usage_bytes{namespace="llm", container="gufo"}
+            / on(namespace, pod, container) group_left
+              kube_pod_container_resource_limits{namespace="llm", container="gufo", resource="memory"} > 0.97
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Gufo host memory is at its limit"
+            description: >-
+              Gufo cgroup usage is {{ $value | humanizePercentage }} of its
+              memory limit; OOM risk. Lower --cache-ram-bytes or raise the
+              request/limit and rebalance the c-02 system reservation.
+        - alert: C02NodeMemoryAvailableLow
+          expr: |
+            node_memory_MemAvailable_bytes{instance="192.168.68.254:9100"}
+            / node_memory_MemTotal_bytes{instance="192.168.68.254:9100"} < 0.25
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "c-02 has less than 25% memory available"
+            description: >-
+              c-02 available memory is {{ $value | humanizePercentage }} of
+              total. GPU GTT and pod cgroups are both material on this node.
+        - alert: C02NodeMemoryAvailableCritical
+          expr: |
+            node_memory_MemAvailable_bytes{instance="192.168.68.254:9100"}
+            / node_memory_MemTotal_bytes{instance="192.168.68.254:9100"} < 0.12
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "c-02 has less than 12% memory available"
+            description: >-
+              c-02 available memory is {{ $value | humanizePercentage }} of
+              total; inspect GTT and the Gufo budget immediately.
+        - alert: C02MemoryStalls
+          expr: |
+            rate(node_pressure_memory_stalled_seconds_total{instance="192.168.68.254:9100"}[5m]) > 0.05
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "c-02 is spending time fully stalled on memory"
+            description: >-
+              Memory PSI stalled rate is {{ $value | humanizePercentage }};
+              the node is not just low on headroom, it is waiting on memory.
+        - alert: C02DrmCollectorMissing
+          expr: |
+            absent(node_drm_memory_gtt_used_bytes{instance="192.168.68.254:9100"})
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "c-02 GPU memory metrics are missing"
+            description: >-
+              node_drm_memory_gtt_used_bytes is absent for c-02; check the
+              node-exporter DRM collector (--collector.drm) and the
+              node-exporter pod on c-02.

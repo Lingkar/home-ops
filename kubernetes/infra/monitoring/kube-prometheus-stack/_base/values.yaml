@@ -130,6 +130,12 @@ alertmanager:
       - target_matchers:
           - alertname = InfoInhibitor
 prometheus-node-exporter:
+  # Enable the DRM collector so c-02's amdgpu GTT (unified memory) is exported
+  # as node_drm_memory_gtt_*; the GPU maps node RAM through GTT, which is not
+  # charged to the Gufo pod cgroup. extraArgs are appended after the chart's
+  # defaultArgs (which carry the filesystem exclusions), so those are kept.
+  extraArgs:
+    - --collector.drm
   resources:
     requests:
       cpu: 10m

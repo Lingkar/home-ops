@@ -8,4 +8,5 @@ resources:
   - auth-proxy.yaml
   - httproute.yaml
   - netpol.yaml
+  - c02-memory-rules.yaml
   - secret.sops.yaml
