@@ -28,3 +28,11 @@ repos:
             "--error",
             "--metrics=off",
           ]
+  - repo: local
+    hooks:
+      - id: k8s-resource-limits
+        name: k8s resource requests/limits conventions
+        entry: scripts/check-resources.sh
+        language: system
+        files: ^kubernetes/.*\.ya?ml$
+        exclude: \.sops\.ya?ml

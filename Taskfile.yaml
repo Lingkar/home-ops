@@ -42,6 +42,12 @@ tasks:
     preconditions:
       - which shellcheck
 
+  lint:resources:
+    desc: Enforce resource requests/limits conventions over kubernetes/ (docs/resource-requests-limits.md)
+    cmd: scripts/check-resources.sh
+    preconditions:
+      - which yq jq
+
   validate:
     desc: kustomize-build + kubeconform-validate every kustomization (simulated Flux artifact layout)
     vars:
