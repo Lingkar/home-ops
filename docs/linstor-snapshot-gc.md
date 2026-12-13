@@ -168,6 +168,30 @@ For each: confirm no `VolumeSnapshotContent` references it, clear its snapshots
   ~130 GiB on c-01 and ~100 GiB on c-02. 87 `Successful` snapshots younger
   than 24h were left for the next GC run.
 
+### What was cleaned (2026-12-13)
+
+Post-incident GC pass after the rpi-00 LINSTOR `lost-quorum` repairs (see
+`linstor-recovery.md`). Whitelist rule: keep only snapshots referenced by a
+live `VolumeSnapshotContent` (54, all in-TTL weekly Velero backups).
+
+- Deleted 9 tracked LINSTOR snapshots with no K8s reference (all `Successful`,
+  created 2026-11-09..23) via `linstor snapshot delete`; DB CRs cleaned
+  automatically (snapshot defs 63 -> 54).
+- Swept 324 orphan snapshot LVs that LINSTOR no longer tracks (168 on c-01,
+  156 on c-02; the #286/#290/#440 leak class) with batched `lvremove` inside
+  the satellite pods. Zero failures, no open LVs to skip.
+- Removed 2 stale manual garage LVs (`pvc-bbbb39c6..._prereboot` / `_presplit`
+  on c-02) left over from the Oct/Nov garage incident.
+- Deleted 1 orphan resource definition (`pvc-5d79b2fd`: no PV, no snapshots,
+  no LVs, dangling storage-class name).
+- Result: LINSTOR snapshots 63 -> 54, exactly matching the 54 live
+  `VolumeSnapshot`/`VolumeSnapshotContent` pairs; 0 orphan LVs, 0 orphan RDs;
+  `PropsContainers` snapshot rows 1:1 with snapshots (383 rows / 54).
+  Thin pool after: c-01 52.0% data / 31.1% metadata (was 58.6 / 38.9),
+  c-02 16.6% / 16.1%.
+- The 20 `SocketException: Connection reset` error reports from 02:14-02:26 UTC
+  that day come from the daily Velero backup window, unrelated to this run.
+
 ## Step 6 - Monitor
 
 - Piraeus "Failed"/"DELETING" snapshot count should be 0.
