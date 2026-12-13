@@ -4,9 +4,9 @@ policyAuditMode: false
 resources:
   requests:
     cpu: 150m
-    memory: 550Mi
+    memory: 640Mi
   limits:
-    memory: 550Mi
+    memory: 640Mi
 autoDirectNodeRoutes: true
 bpf:
   masquerade: true
