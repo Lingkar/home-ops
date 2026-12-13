@@ -9,11 +9,11 @@ spec:
       rules:
         - alert: NetbirdPeerNotReady
           annotations:
-            summary: "NetBird peer is not ready, tailnet access to the homelab may be down"
+            summary: "NetBird peer is not ready,  vpn access to the homelab may be down"
             description: >-
               `netbird status --check startup` has been failing for 10m, meaning
               management, signal or all relays are unreachable. Remote clients
-              cannot reach the homelab over the tailnet. Check `netbird status -d`
+              cannot reach the homelab over the vpn. Check `netbird status -d`
               in the netbird pod; a pod restart is the known workaround.
           expr: |
             kube_pod_container_status_ready{namespace="netbird",container="netbird"} == 0
