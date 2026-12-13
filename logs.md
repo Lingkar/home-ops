@@ -69,8 +69,16 @@
     - Probes on the netbird Deployment use NetBird's own `netbird status --check` (`startup` = management + signal connected and >=1 relay available): startup and readiness at 10s/30s, liveness restarts the container after 10m of disconnection.
     - Alerts `NetbirdPeerNotReady` and `NetbirdRestartLoop` (PrometheusRule in the netbird namespace) go to ntfy; when the restart loop alert fires, a pod restart is the known workaround.
 
-- [ ] Set-up proper llm monitoring, including node memory usage
-- [ ] c-02 should take into account correct allocatable memory given unified memory usage of the GPU.
+- [x] Set-up proper llm monitoring, including node memory usage
+     - node-exporter DRM collector (`--collector.drm`) exports c-02's amdgpu
+       GTT as `node_drm_memory_gtt_*`; alerts `C02*` (PrometheusRule
+       `c02-memory` in the `llm` namespace) and Grafana dashboard
+       `c02-memory` (folder LLM). Details in "c-02 unified memory" below.
+- [/] c-02 should take into account correct allocatable memory given unified memory usage of the GPU.
+     - Committed 2026-12-13: GTT/TTM capped at 56 GiB (c-02 schematic) and
+       kubelet `systemReserved.memory: 52Gi` → allocatable ~71 GiB. Needs a
+       c-02 maintenance reboot, and only after gufo runs at 16Gi; see
+       "c-02 unified memory" below.
 - [/] Go through namespaces and add all missing netpol's, final goal is clusterwide netpol disallowing all traffic.
 - [ ] https://github.com/owncloud/ocis -> opencloud ?
 
@@ -124,7 +132,7 @@ Switched `llm` to the Gufo engine (PR `gufo-org/gufo#1614`, merged
 2026-12-04) serving `unsloth/Qwen4-35B-A3B-GGUF` revision
 `85a51187d937d87d799be9a10fa30732ee31432c`, quant `UD-Q4_K_XL` (2 shards) with
 `mmproj-BF16.gguf` for images. Context starts at 262,144 (not the model's 1M maximum) on the shared
-128 GiB c-02, and the RAM cache is capped at 16 GiB instead of Gufo's default
+128 GiB c-02, and the RAM cache is capped at 8 GiB instead of Gufo's default
 auto (up to 32 GiB) to leave room for the rest of the node. Request bodies are
 raised to 32 MiB so image payloads are not rejected by Gufo's 8 MiB default.
 
@@ -203,6 +211,62 @@ Upstream Gufo's own container example does not use `hostIPC` or seccomp
 unconfined; only `--ulimit memlock=-1` is recommended. If Gufo reports
 shared-memory errors, add a memory-backed `emptyDir` at `/dev/shm` instead of
 `hostIPC`.
+
+## c-02 unified memory (Strix Halo GTT)
+
+c-02 is a Strix Halo APU: the GPU maps node RAM through the amdgpu GTT, which
+is not charged to the Gufo pod cgroup — kubelet cannot see it, so the
+scheduler can overcommit the node without noticing. Sizing from the last 4 h
+of live metrics (2026-12-13; the workload is newer than the 10d KRR window):
+
+| Signal | Observed (4 h) |
+|---|---:|
+| gufo usage peak | 12.43 GiB |
+| gufo working set | 5.42 GiB |
+| gufo cgroup cache | 7.51 GiB |
+| GTT used now / inferred 4 h peak | 42.3 GiB / ~48–49 GiB |
+
+Changes, in rollout order:
+
+1. **Monitoring** — node-exporter `--collector.drm` (the chart appends
+   `extraArgs` after its `defaultArgs`, so the filesystem exclusions are
+   kept), PrometheusRule `c02-memory` in the `llm` namespace (GTT 90/97%,
+   gufo usage vs limit 90/97%, MemAvailable 25/12%, PSI stalled rate, DRM
+   collector missing), Grafana dashboard `c02-memory` (folder LLM).
+2. **LLM right-size** — gufo memory request/limit 64Gi → 16Gi and
+   `--cache-ram-bytes` 16 → 8 GiB (see `docs/krr-rightsizing.md`).
+3. **Talos** — the c-02 schematic caps GTT/TTM at 56 GiB
+   (`amdgpu.gttsize=57344`, `ttm.pages_limit=14680064`; was 124 GiB) and
+   `talos/node/c-02/06-kubelet.yaml` adds kubelet `systemReserved.memory:
+   52Gi`, dropping allocatable to ~71 GiB so the scheduler leaves the GTT
+   headroom alone. `enforceNodeAllocatable` keeps its default: this only
+   lowers allocatable, it does not create an enforcing cgroup.
+
+Rollout order matters: monitoring first, then the gufo right-size via Flux,
+and only once gufo runs at 16Gi apply the Talos changes — with
+`systemReserved: 52Gi` (~71 GiB allocatable) a 64Gi gufo would come back
+Pending. The kernel args live in the schematic → Image Factory installer
+image, not in the machine config (`topf apply --dry-run` only shows the
+`systemReserved` diff), so the cap needs a rebuilt installer image plus a
+c-02 reboot: `task talos:upgrade-node HOST=c-02`. c-02 is a Piraeus storage
+node, so prepare the window with `docs/c02-shutdown.md`
+(`--apply --no-shutdown` drains and runs `drbdadm down all` without power
+off; `--restore` afterwards). LLM is down for the window: gufo is pinned to
+c-02 and its model volumes are single-replica there. Do not reboot or drain
+c-01/rpi-00 while c-02 is down (LINSTOR quorum).
+
+Post-rollout checks:
+
+- [ ] `/proc/cmdline` on c-02 shows `amdgpu.gttsize=57344
+      ttm.pages_limit=14680064`
+- [ ] `node_drm_memory_gtt_size_bytes{instance="192.168.68.254:9100"}` is
+      60129542144 (56 GiB) and `C02DrmCollectorMissing` clears
+- [ ] kubelet reports the reduced allocatable; gufo stays Running
+- [ ] Watch GTT/TTM and the `C02*` alerts for 1–2 weeks before revisiting
+      the cap or the reservation
+
+Working plan: `.opencode/plans/c02-unified-memory.md` (local only —
+`.opencode` is gitignored, so it is not in this repo).
 
 
 # drbd volume check c-02
