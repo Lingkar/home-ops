@@ -1,0 +1,11 @@
+apiVersion: v1alpha1
+kind: KubeletConfig
+config:
+  # c-02 is a Strix Halo APU: the amdgpu GTT maps node RAM that the kubelet
+  # cannot attribute to the Gufo pod (it is not charged to the pod cgroup).
+  # The schematic caps GTT/TTM at 56 GiB (hard enforcement); this reservation
+  # lowers allocatable to ~71 GiB so the scheduler leaves that memory alone.
+  # enforceNodeAllocatable is left at its default, so this only reduces
+  # allocatable rather than creating an enforcing cgroup.
+  systemReserved:
+    memory: "52Gi"

@@ -1,8 +1,8 @@
 customization:
   extraKernelArgs:
     - amd_iommu=off
-    - amdgpu.gttsize=126976
-    - ttm.pages_limit=32505856
+    - amdgpu.gttsize=57344
+    - ttm.pages_limit=14680064
   systemExtensions:
     officialExtensions:
       - siderolabs/drbd
