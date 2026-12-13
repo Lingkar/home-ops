@@ -47,6 +47,7 @@ spec:
             - |
               base="https://huggingface.co"
               model_rev="85a51187d937d87d799be9a10fa30732ee31432c"
+              drafter_rev="66d7eb473e4a26ce6331e7cf78a2551b439e341a"
               out="/models/Qwen4-35B-A3B-GGUF-Gufo"
               mkdir -p "$out/UD-Q4_K_XL"
               fetch() {
@@ -94,6 +95,8 @@ spec:
               fetch "$out/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf" "c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8" 24719106144 "$model_base/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
               fetch "$out/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf" "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4" 11520258240 "$model_base/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"
               fetch "$out/mmproj-BF16.gguf" "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e" 902822144 "$model_base/mmproj-BF16.gguf"
+              drafter_base="$base/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/resolve/$drafter_rev"
+              fetch "$out/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf" "a03cca1d7211e663fd032689fe8c128c7d7e8cb47f19632747875fa75cee0cac" 240356608 "$drafter_base/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf"
               echo "all models ready"
           securityContext:
             runAsUser: 0
@@ -131,7 +134,8 @@ spec:
                 --think on \
                 --reasoning-effort high \
                 --max-pending-per-client 8 \
-                --speculative mtp \
+                --speculative dflash2 \
+                --dflash-model /models/Qwen4-35B-A3B-GGUF-Gufo/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf \
                 --temperature 1 \
                 --top-p 0.95 \
                 --top-k 20 \

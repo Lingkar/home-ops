@@ -118,21 +118,49 @@ Start in auditing mode:
 - egress deny cross-namespace
 - ingress deny cross-namespace
 
-## LLM: Qwen4-35B-A3B on Gufo (UD-Q4_K_XL, embedded MTP, vision)
+## LLM: Qwen4-35B-A3B on Gufo (UD-Q4_K_XL, DFlash2, vision)
 Switched `llm` to the Gufo engine (PR `gufo-org/gufo#1614`, merged
 2026-12-04) serving `unsloth/Qwen4-35B-A3B-GGUF` revision
 `85a51187d937d87d799be9a10fa30732ee31432c`, quant `UD-Q4_K_XL` (2 shards) with
-`mmproj-BF16.gguf` for images. Gufo's built-in `blk.40` MTP head is used via
-`--speculative mtp`; no separate MTP sidecar and no separate llama.cpp engram
-file. Context starts at 262,144 (not the model's 1M maximum) on the shared
+`mmproj-BF16.gguf` for images. Context starts at 262,144 (not the model's 1M maximum) on the shared
 128 GiB c-02, and the RAM cache is capped at 16 GiB instead of Gufo's default
 auto (up to 32 GiB) to leave room for the rest of the node. Request bodies are
 raised to 32 MiB so image payloads are not rejected by Gufo's 8 MiB default.
+
+Speculative decoding switched from the built-in `blk.40` MTP head
+(`--speculative mtp`, no sidecar file) to DFlash2 on 2026-12-13:
+`--speculative dflash2` plus `--dflash-model`, using drafter
+`gufo-org/Qwen4-35B-A3B-DFlash2-GGUF` revision
+`66d7eb473e4a26ce6331e7cf78a2551b439e341a` (`Q4_K_M`, 240,356,608 bytes,
+sha256 `a03cca1d…`), fetched by the init container next to the target
+weights. Upstream benchmarks (2026-12-07, UD-Q4_K_XL): DFlash2 beats the
+built-in MTP head by 8–31% on short, code- and tool-call-heavy answers,
+while the updated MTP head is ~5–15% faster on summaries of documents
+≥30k tokens and ~3% faster at 4 users @ 32K. The drafter was converted
+against Unsloth revision `400b9113`; we run `85a51187`, whose 12-07 delta
+only touched MTP weights, so it should be compatible — verify below.
+
+### Rollback to MTP
+
+Revert the DFlash2 commit, or just flip the flag back: `--speculative mtp`
+and drop `--dflash-model`. No image, PVC or resource change is involved —
+the built-in MTP head needs no extra file and works with the existing
+target weights at revision `85a51187`. The drafter GGUF (240 MB) may stay
+on the PVC after a rollback (inert); only remove it in a later cleanup if
+MTP is the permanent choice. If the drafter fails to load or output
+regresses against the `85a51187` target, fall back to MTP first and
+separately consider bumping the target to Unsloth revision `400b9113`
+(new shard-1 sha256, ~24 GB re-download).
 
 - [ ] Confirm `/v1/models` returns `qwen4-35b-a3b`, `Qwen4-35B-A3B`, and the
       `qwen3.8-flash-next` compatibility alias
 - [ ] Confirm image input works via `/v1/chat/completions` (PNG data URL)
 - [ ] Confirm MTP acceptance > 0 in `/metrics`; greedy output matches baseline
+- [ ] After the DFlash2 rollout: server starts with `--speculative dflash2`
+      (an unsupported flag combination is a hard startup error, so a
+      crashloop is the compatibility test), DFlash2 acceptance > 0 in
+      `/metrics`, greedy output identical to the MTP baseline, decode tok/s
+      up at 1 and 4 sessions, RSS re-checked
 - [ ] Confirm kagent can complete a tool-calling task (Qwen4 tool suites were
       excluded with thinking off; we run `--think on --reasoning-effort high`)
 - [ ] Check non-Latin prompts (Cyrillic/Arabic/CJK) for the `ignore_merges`
@@ -147,10 +175,13 @@ raised to 32 MiB so image payloads are not rejected by Gufo's 8 MiB default.
 Gufo has no native auth and ignores API keys; `gufo-auth` (Caddy) enforces
 `Authorization: Bearer <llm-api-key/API_KEY>` and proxies to `gufo:8080`. The
 HTTPRoute still exposes `llm.${SECRET_DOMAIN}` on the internal gateway.
-The Gufo image is pinned to the cockpit's tested Qwen4 digest
-`docker.io/kyuz0/amd-strix-halo-toolboxes:rocm-10.0-gufo@sha256:247966e5…`
-(the tag itself is rolling). Rollback: revert the commit; the old llama.cpp
-deployment and Qwen3.8 PVC are unchanged.
+The Gufo image is pinned to
+`docker.io/kyuz0/amd-strix-halo-toolboxes:rocm-10.0-gufo@sha256:395cddf…`
+(the tag itself is rolling): the 2026-12-13 build of Gufo main
+(`a9ef3087…`), which contains Qwen4 DFlash2 support (PRs `#1660`/`#1755`,
+merged 2026-12-07 — every `rocm-10.0-gufo` build since 2026-12-08 has it;
+Renovate bumps the digest as new builds land). Rollback: revert the
+commit; the old llama.cpp deployment and Qwen3.8 PVC are unchanged.
 
 ### PodSecurity baseline constraint
 `llm` is not exempt from the cluster-wide PSA default (`enforce: baseline` in
