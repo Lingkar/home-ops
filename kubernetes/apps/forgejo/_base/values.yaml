@@ -1,0 +1,71 @@
+# Chart defaults are kept except where noted; the chart sets INSTALL_LOCK and
+# server.* defaults itself. `gitea.config.*` maps 1:1 onto app.ini sections
+# (https://forgejo.org/docs/latest/admin/config-cheat-sheet/).
+fullnameOverride: forgejo # => forgejo-http / forgejo-ssh services
+
+image:
+  rootless: true
+
+priorityClassName: platform-low
+
+# Keep the DRBD-backed pod off rpi-00 (arm64, no local storage replicas)
+nodeSelector:
+  kubernetes.io/arch: amd64
+
+deployment:
+  env:
+    - name: TZ
+      value: Europe/Amsterdam
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+  limits:
+    memory: 1Gi
+
+persistence:
+  enabled: true
+  create: false # PVC managed in-repo (pvc.yaml), like immich
+  claimName: forgejo-data
+
+gitea:
+  admin:
+    existingSecret: forgejo-admin # keys: username, password
+    email: admin@${SECRET_DOMAIN}
+    # keepUpdated: the SOPS secret is the source of truth; a password changed in the
+    # UI is overwritten on the next pod restart. See docs/forgejo.md.
+    passwordMode: keepUpdated
+  additionalConfigFromEnvs:
+    # DB password comes from the CNPG-managed secret, never from values.yaml
+    - name: FORGEJO__DATABASE__PASSWD
+      valueFrom:
+        secretKeyRef:
+          name: cnpg-forgejo-app
+          key: password
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+  config:
+    server:
+      DOMAIN: git.${SECRET_DOMAIN}
+      ROOT_URL: https://git.${SECRET_DOMAIN}/
+      SSH_DOMAIN: git.${SECRET_DOMAIN}
+      SSH_PORT: 22
+      SSH_LISTEN_PORT: 2222 # rootless image default; forgejo-ssh service maps 22 -> 2222
+      START_SSH_SERVER: true
+      LFS_START_SERVER: true
+    database:
+      DB_TYPE: postgres
+      HOST: cnpg-forgejo-rw
+      NAME: forgejo
+      USER: forgejo
+    service:
+      DISABLE_REGISTRATION: true
+      REQUIRE_SIGNIN_VIEW: true
+    actions:
+      # Re-enable together with an act_runner runner (see docs/forgejo.md)
+      ENABLED: false
+    metrics:
+      ENABLED: true

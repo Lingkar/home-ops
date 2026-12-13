@@ -53,3 +53,14 @@ spec:
         certificateRefs:
           - kind: Secret
             name: phela-production-tls
+    # Plain TCP listener for Forgejo's built-in SSH server (TCPRoute forgejo-ssh).
+    # Shares the gateway IP with the HTTP(S) listeners, so git over SSH works on
+    # the same hostname as the web UI.
+    - name: ssh
+      protocol: TCP
+      port: 22
+      allowedRoutes:
+        kinds:
+          - kind: TCPRoute
+        namespaces:
+          from: All

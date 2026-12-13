@@ -1,0 +1,30 @@
+# Cluster follows the immich/keycloak pattern: one CNPG instance per app, small,
+# platform-low priority, on the DRBD-replicated LINSTOR class.
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/postgresql.cnpg.io/cluster_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: cnpg-forgejo
+spec:
+  instances: 1
+  priorityClassName: platform-low
+  storage:
+    size: 2Gi
+    storageClass: ssd-lvm-thin-2
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+---
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/postgresql.cnpg.io/database_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: cnpg-forgejo
+spec:
+  name: forgejo
+  owner: forgejo
+  cluster:
+    name: cnpg-forgejo
