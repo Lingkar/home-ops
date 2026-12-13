@@ -126,7 +126,7 @@ spec:
                 --model /models/Qwen4-35B-A3B-GGUF-Gufo/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf \
                 --mmproj /models/Qwen4-35B-A3B-GGUF-Gufo/mmproj-BF16.gguf \
                 --context 262144 \
-                --cache-ram-bytes 17179869184 \
+                --cache-ram-bytes 8589934592 \
                 --max-request-bytes 33554432 \
                 --max-tokens -1 \
                 --served-model-name qwen4-35b-a3b \
@@ -150,10 +150,10 @@ spec:
           resources:
             requests:
               cpu: 500m
-              memory: 64Gi
+              memory: 16Gi
             limits:
               generic-device/gpu-amd: 1
-              memory: 64Gi
+              memory: 16Gi
           securityContext:
             runAsUser: 0
             runAsGroup: 0

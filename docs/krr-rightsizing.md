@@ -153,6 +153,7 @@ Safe reductions applied in this repository:
 | loki-chunks-cache | 9,830Mi | 8,704Mi | max 7,451Mi |
 | phela | 1,024Mi | 832Mi | max 719Mi; CPU 300m → 64m (KRR 29m) |
 | crossplane/provider | 512/256Mi | 320/224Mi | max 258/171Mi |
+| llm/gufo | 65,536Mi | 16,384Mi | 4 h peak usage 12.43 GiB + 8 GiB cache cap; KRR working-set math alone would say ~6.5 GiB |
 
 Deferred because the user chose MySQL/Cilium-only increases:
 
@@ -160,8 +161,6 @@ Deferred because the user chose MySQL/Cilium-only increases:
 - `prometheus` 2,048Mi → ~2,432Mi
 - `velero` 500Mi → ~640Mi (OOM)
 - `snapshot-controller` 32Mi → ~40Mi (OOM)
-- `llm/gufo` 65,536Mi → re-measure after Qwen4/Gufo (the old ~35,753Mi
-  recommendation was for llama.cpp/Qwen3.8 and is not valid for this workload)
 - `kube-apiserver` 4,096Mi → ~4,470Mi (c-01 is tight)
 - `linstor-satellite` c-02 512Mi → ~568Mi and rpi-00 256Mi → ~316Mi
   (storage data path; left unchanged)
