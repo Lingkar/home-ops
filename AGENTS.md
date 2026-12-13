@@ -26,6 +26,13 @@ GitOps homelab: Kubernetes (Talos Linux) + Flux CD. `main` branch is live; Flux 
 - Common component pattern: `configMapGenerator` produces `values-<name>` ConfigMaps carrying `values.yaml`; HelmReleases consume them via `valuesFrom`; `kubernetes/utils/helm/kustomizeconfig.yaml` wires name references.
 - `${SECRET_DOMAIN}` is a placeholder substituted by Flux via `postBuild.substituteFrom` of the `cluster-secrets` secret. Use it in hostnames (e.g. `ntfy.${SECRET_DOMAIN}`) — never hardcode the domain (currently `buijnsters.com`).
 
+## Resource requests and limits
+
+- `limits.memory` must equal `requests.memory`. Never set a larger memory limit and never omit one. When reconciling an existing workload, raise the request to the current limit rather than lowering the limit.
+- Never set `limits.cpu`. Omit the key entirely; use `limits.cpu: null` only to override a chart default that injects a CPU limit, and drop it again when the chart renders `resources` verbatim — a stored `null` deserialises to a zero quantity and breaks drift detection (cf. `fix(zigbee2mqtt): drop null cpu limit`).
+- Every container sets `resources.requests`; size it with `docs/krr-rightsizing.md` (KRR `simple` already emits request == limit and no CPU limit — don't widen it afterwards). Rationale, per-workload shapes and the drift caveat: `docs/resource-requests-limits.md`.
+- `task lint:resources` enforces the two invariants over `kubernetes/**` and runs in pre-commit. It only checks files you stage locally: Renovate and the stub CI do not.
+
 ## Secrets: SOPS + age
 
 - Encrypted files end in `.sops.yaml` (rules in `.sops.yaml`: talos files fully encrypted; kubernetes/bootstrap files encrypt only `data|stringData|spec`). Never commit plaintext secrets or the age key.
@@ -44,7 +51,7 @@ GitOps homelab: Kubernetes (Talos Linux) + Flux CD. `main` branch is live; Flux 
 ## Validation
 
 - No useful CI — `.github/workflows/ci.yaml` is a stub. Renovate (GH Actions on a 4-hour cron) is the real automation; it auto-applies patch+minor+digest bumps and raises PRs for majors.
-- Local checks: `pre-commit run --all-files` (trailing-whitespace, yaml, codespell, semgrep secrets scan). `kubeconform` is available via mise for schema validation.
+- Local checks: `pre-commit run --all-files` (trailing-whitespace, yaml, codespell, semgrep secrets scan, k8s resource conventions). `task validate` runs kustomize build + kubeconform over the simulated Flux artifact layout; `task lint:scripts` shellchecks `scripts/`. `kubeconform` is available via mise for schema validation.
 - Commit style is conventional (`fix(helm):`, `chore(container):`, `feat(helm):`) — match it.
 
 ## Git push policy
@@ -55,5 +62,5 @@ GitOps homelab: Kubernetes (Talos Linux) + Flux CD. `main` branch is live; Flux 
 
 ## Doc pointers
 
-- `docs/` has ops runbooks: `velero-restore.md`, `managing-garage.md`, `control-plane-shutdown.md` (drbdadm down before storagenode shutdown), `linstor-recovery.md` (satellite offline, quorum loss / Outdated volumes, stuck `drbdadm down`), `zfs.md`.
+- `docs/` has ops runbooks: `velero-restore.md`, `managing-garage.md`, `control-plane-shutdown.md` (drbdadm down before storagenode shutdown), `linstor-recovery.md` (satellite offline, quorum loss / Outdated volumes, stuck `drbdadm down`), `zfs.md`, `resource-requests-limits.md` (memory request == limit, no CPU limit).
 - `logs.md` is a running TODO/notes file (netpol rollout strategy, known issues). `toolkit/` has throwaway debug manifests. `tmp/`, `.private/`, `.venv/` are gitignored local scratch.

@@ -89,7 +89,7 @@ writes). Use:
 
 - `--prometheus-url http://kube-prometheus-stack-prometheus.monitoring.svc:9090`
 - `priorityClassName: platform-low` so it never preempts real workloads
-- `requests: 100m/256Mi`, `limits.memory: 1Gi`
+- `requests: 100m/256Mi`, `limits.memory: 256Mi` (equal, per `docs/resource-requests-limits.md`)
 - a 1Gi `krr-reports` PVC on `ssd-lvm-thin-2`, excluded from Velero
 - `concurrencyPolicy: Forbid`, `ttlSecondsAfterFinished`
 - `# renovate: datasource=docker depName=robustadev/krr` for the image
@@ -107,9 +107,12 @@ without headroom; use the local Docker/port-forward run instead.
 | Auto-apply | KRR Enforcer mutating webhook | **No** — needs Robusta SaaS/UI + certificate, mutates pods at admission, bypasses GitOps |
 
 KRR cannot see priority classes, PDBs, LINSTOR/DRBD, arch constraints,
-node allocatable, or sub-scrape spikes. `simple` sets memory request = limit;
-if you want burstable memory, set the limit separately. Rolling updates on a
-full node can deadlock, so apply one workload at a time when there is
+node allocatable, or sub-scrape spikes. `simple` sets memory request = limit and no
+CPU limit, which is exactly the repo convention
+(`docs/resource-requests-limits.md`): apply its numbers to both fields and never
+widen the memory limit afterwards — if a workload needs more memory, raise request
+and limit together and record why (see `chore(mysql): raise memory limit`). Rolling
+updates on a full node can deadlock, so apply one workload at a time when there is
 headroom.
 
 ## Findings (2026-10-25, 240h, OOM data)
