@@ -6,6 +6,7 @@ resources:
   - cnpg-prometheusrule.yaml
   - grafana-datasource.yaml
   - helmrelease.yaml
+  - oom-rules.yaml
   - prometheus-rule.yaml
   - source.yaml
 configMapGenerator:
