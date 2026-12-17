@@ -109,6 +109,7 @@
 - [ ] scrypted NVR camera's
 - [ ] Remove `runtime-config: certificates.k8s.io/v1beta1=true` from talos/control-plane/02-cluster.yaml when upgrading to Kubernetes v1.40 (v1beta1 certificates API no longer served)
 - [ ] Add otel endpoint for tracing to garage (kubernetes/infra/garage/_base/values.yaml)
+- [ ] https://spook.boo/
 
 # Network policy approach:
 Start in auditing mode:
