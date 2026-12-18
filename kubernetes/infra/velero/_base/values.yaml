@@ -105,11 +105,15 @@ metrics:
   prometheusRule:
     enabled: true
     spec:
+      # velero_backup_last_status reads 1 even when the Backup is Failed (seen on
+      # 2026-12-17 and 2026-12-18), so alert on the failure counter instead. It is
+      # per-pod and resets on restart, but increase() copes with that and
+      # VeleroNoNewBackup below remains as the backstop.
       - alert: VeleroBackupFailed
         annotations:
           message: Velero backup {{ $labels.schedule }} has failed
         expr: |-
-          velero_backup_last_status{schedule!=""} != 1
+          increase(velero_backup_failure_total{schedule!=""}[1h]) > 0
         for: 15m
         labels:
           severity: warning
@@ -117,16 +121,22 @@ metrics:
         annotations:
           message: Velero backup {{ $labels.schedule }} has been failing for the last 12h
         expr: |-
-          velero_backup_last_status{schedule!="", schedule!~".*weekly.*"} != 1
-        for: 12h
+          increase(velero_backup_failure_total{schedule!="", schedule!~".*weekly.*"}[12h]) > 0
         labels:
           severity: critical
       - alert: VeleroBackupFailing
         annotations:
           message: Velero backup {{ $labels.schedule }} has been failing for the last 1h
         expr: |-
-          velero_backup_last_status{schedule=~".*weekly.*"} != 1
-        for: 1h
+          increase(velero_backup_failure_total{schedule=~".*weekly.*"}[1h]) > 0
+        labels:
+          severity: critical
+      - alert: VeleroBackupStorageLocationUnavailable
+        annotations:
+          message: Velero backup storage location {{ $labels.backup_location_name }} is unavailable
+        expr: |-
+          velero_backup_location_status_gauge != 1
+        for: 10m
         labels:
           severity: critical
       - alert: VeleroNoNewBackup
