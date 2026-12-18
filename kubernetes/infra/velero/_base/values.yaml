@@ -76,8 +76,16 @@ initContainers:
         name: plugins
 deployNodeAgent: true
 nodeAgent:
+  # No piraeus.io/storage nodeSelector: the agent runs on all nodes so the
+  # data-mover can back up any PVC.
   extraArgs:
     - --node-agent-configmap=velero-node-agent-config
+  resources:
+    requests:
+      cpu: 30m
+      memory: 256Mi
+    limits:
+      memory: 256Mi
 configMaps:
   node-agent-config:
     data:
@@ -166,15 +174,6 @@ affinity:
 resources:
   requests:
     cpu: 20m
-    memory: 500Mi
+    memory: 1Gi
   limits:
-    memory: 500Mi
-  # nodeAgent:
-  #   nodeSelector:
-  #     piraeus.io/storage: "true"
-  resources:
-    requests:
-      cpu: 30m
-      memory: 256Mi
-    limits:
-      memory: 256Mi
+    memory: 1Gi
