@@ -25,6 +25,18 @@ configuration:
         s3Url: https://fsn1.your-objectstorage.com
         s3ForcePathStyle: "true"
   defaultRepoMaintainFrequency: 24h # Set equal to minimal backup frequency https://kopia.discourse.group/t/default-schedule-for-maintaince-seem-too-agressive/2299/7
+  # Hetzner Object Storage answers 503 SlowDown under load; the AWS SDK default of
+  # 3 attempts gave up mid-upload on the 2026-12-18 backup and took the BSL down
+  # with it. SlowDown is a throttling error (1s base backoff, exponential with
+  # jitter), so more attempts plus adaptive rate limiting rides it out. A nightly
+  # batch backup does not need predictable latency.
+  # The chart renders this into both the server Deployment and the node-agent
+  # DaemonSet, so do not also set nodeAgent.extraEnvVars - that duplicates it.
+  extraEnvVars:
+    - name: AWS_MAX_ATTEMPTS
+      value: "10"
+    - name: AWS_RETRY_MODE
+      value: "adaptive"
 schedules:
   # pv-snapshots:
   #   disabled: false
