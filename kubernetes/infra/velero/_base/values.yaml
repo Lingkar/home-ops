@@ -88,10 +88,22 @@ initContainers:
         name: plugins
 deployNodeAgent: true
 nodeAgent:
-  # No piraeus.io/storage nodeSelector: the agent runs on all nodes so the
-  # data-mover can back up any PVC.
+  # Agent runs on every node except rpi-00. rpi-00 is a quorum node with ~134Mi of free
+  # memory request headroom, so the 256Mi agent cannot schedule there (this is what made
+  # the 2026-12-18 HelmRelease upgrade fail and roll back). Data movement is steered to the
+  # storage nodes via loadAffinity in the node-agent ConfigMap below, so no PVC loses
+  # coverage: rpi-00-attached volumes are already backed up from c-01/c-02 in practice.
   extraArgs:
     - --node-agent-configmap=velero-node-agent-config
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                  - rpi-00
   resources:
     requests:
       cpu: 30m
@@ -106,6 +118,19 @@ configMaps:
           "backupPVC": {
             "ssd-lvm-thin-2": { "storageClass": "ssd-lvm-thin-1" }
           },
+          "loadAffinity": [
+            {
+              "nodeSelector": {
+                "matchExpressions": [
+                  {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "NotIn",
+                    "values": ["rpi-00"]
+                  }
+                ]
+              }
+            }
+          ],
           "loadConcurrency": {
             "globalConfig": 1,
             "prepareQueueLength": 4
