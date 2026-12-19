@@ -192,6 +192,32 @@ live `VolumeSnapshotContent` (54, all in-TTL weekly Velero backups).
 - The 20 `SocketException: Connection reset` error reports from 02:14-02:26 UTC
   that day come from the daily Velero backup window, unrelated to this run.
 
+### What was cleaned (2026-12-19)
+
+Clean-up after the 2026-12-17..19 failed daily backups and the orphan backlog:
+
+- Deleted 54 orphaned `VolumeSnapshot`/`VolumeSnapshotContent` pairs across 14
+  namespaces (all `velero.io/backup-name` labels pointed at expired backups:
+  `velero-pv-snapshots-local-20261109200031` (1),
+  `velero-pv-snapshots-local-20261115000045` (31),
+  `velero-pv-snapshots-local-20261122000053` (2),
+  `velero-pv-snapshots-local-20261122040005` (18),
+  `velero-pv-snapshots-local-20261122080005` (1) and
+  `velero-pv-snapshots-remote-daily-20261122021553` (1)). CSI `DeleteSnapshot`
+  returned HTTP 500 on first attempts then completed; all 54 LINSTOR snapshots
+  are gone.
+- Deleted 3 orphan resource definitions (no PV/resources/snapshots) left from
+  the temp volumes of the failed `velero-pv-snapshots-remote-daily-20261219…`
+  backup: `pvc-86af849f…`, `pvc-8905bfee…` (100 Gi), `pvc-b6ab1e88…` (2 Gi).
+- Deleted 4 Failed/PartiallyFailed Backup CRs (daily 12-17/18/19, weekly
+  11-16), 3 failed `kopia-verify-*` Jobs, 4 stale `BackupRepository`s for
+  deleted namespaces (`librarian`, `pirate`, `rbmq-test`, `tgoo`; S3 prefixes
+  untouched) and 2 old zigbee2mqtt migration request records.
+- Result: `VolumeSnapshot`/`VolumeSnapshotContent` 0, LINSTOR snapshots 0,
+  RDs 38 = PVs 38, `ResourceDefinitions` CRs 38 (was 95), snapshot
+  `PropsContainers` rows 0 (was 383); 7 Backups remain (4 daily + 3 weekly,
+  all `Completed`).
+
 ## Step 6 - Monitor
 
 - Piraeus "Failed"/"DELETING" snapshot count should be 0.
