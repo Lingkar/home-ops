@@ -88,11 +88,16 @@ initContainers:
         name: plugins
 deployNodeAgent: true
 nodeAgent:
-  # Agent runs on every node except rpi-00. rpi-00 is a quorum node with ~134Mi of free
-  # memory request headroom, so the 256Mi agent cannot schedule there (this is what made
-  # the 2026-12-18 HelmRelease upgrade fail and roll back). Data movement is steered to the
-  # storage nodes via loadAffinity in the node-agent ConfigMap below, so no PVC loses
-  # coverage: rpi-00-attached volumes are already backed up from c-01/c-02 in practice.
+  # Agent runs on every node except rpi-00. rpi-00 is a quorum node with <256Mi of free
+  # memory request headroom (kubectl describe node shows 97% allocated), so the 256Mi
+  # agent cannot schedule there (this is what made the 2026-12-18 HelmRelease upgrade
+  # fail and roll back). Backup and restore data movement is steered to the storage
+  # nodes via loadAffinity in the node-agent ConfigMap below. Backups need only the
+  # snapshot, so rpi-00-attached volumes already complete from c-01/c-02; restores use
+  # restorePVC.ignoreDelayBinding so the mover is not pinned to a workload scheduled on
+  # rpi-00. Safe while LINSTOR PVs have no nodeAffinity and storage classes have no
+  # allowedTopologies: rpi-00 can still attach the restored volume diskless. Revisit if
+  # topology constraints are introduced.
   extraArgs:
     - --node-agent-configmap=velero-node-agent-config
   affinity:
@@ -134,6 +139,9 @@ configMaps:
           "loadConcurrency": {
             "globalConfig": 1,
             "prepareQueueLength": 4
+          },
+          "restorePVC": {
+            "ignoreDelayBinding": true
           }
         }
 metrics:
