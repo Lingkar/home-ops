@@ -46,7 +46,7 @@ GitOps homelab: Kubernetes (Talos Linux) + Flux CD. `main` branch is live; Flux 
 - Storage (Piraeus/LINSTOR): `c-01` and `c-02` are storage nodes (label `piraeus.io/storage: true`); `rpi-00` is not.
 - DRBD health: use `drbdsetup status <res> --json` inside a satellite pod for kernel truth (LINSTOR resources have no `drbd.conf`; `drbdadm` only warns). Non-zero `out-of-sync` can be real divergence even when both replicas show `UpToDate` — confirm with `drbdsetup verify <res> <peer-id> <vol>` (detects only, never resyncs) and repair by invalidating the stale replica (`drbdsetup invalidate <minor> --sync-from-peer-node-id=<id>`); see `docs/linstor-recovery.md` §3.4. Restart storage satellites one at a time — pod-IP changes sever every DRBD connection.
 - Node config = `talos/topf.yaml` (versions, renovate-managed) + `talos/secrets.sops.yaml` (encrypted); patch tree `talos/{all,control-plane,worker,node/<host>}/`; image-factory schematics in `talos/schematics/` referenced via `schematicId: "@schematics/<host>.yaml"`.
-- Upgrade flow: bump versions in `talos/topf.yaml`, then `task talos:render` (optional, offline check), then `task talos:apply-node HOST=…` / `task talos:upgrade-node HOST=…`, then `task talos:upgrade-k8s`.
+- Upgrade flow: bump versions in `talos/topf.yaml`, then `task talos:render` (optional, offline check), then apply/upgrade **control plane `c-01` first**, then workers `c-02` → `rpi-00` one at a time, then `task talos:upgrade-k8s`. Full runbook (drain, `drbdadm down`, pitfalls): `docs/talos-upgrade.md`.
 - Note `.mise.toml` will install a talos CLI that may be newer than the cluster version in `talos/topf.yaml` — they are independent.
 
 ## Validation
@@ -63,5 +63,5 @@ GitOps homelab: Kubernetes (Talos Linux) + Flux CD. `main` branch is live; Flux 
 
 ## Doc pointers
 
-- `docs/` has ops runbooks: `velero-restore.md`, `managing-garage.md`, `control-plane-shutdown.md` (drbdadm down before storagenode shutdown), `linstor-recovery.md` (satellite offline, quorum loss / Outdated volumes, stuck `drbdadm down`), `zfs.md`, `resource-requests-limits.md` (memory request == limit, no CPU limit).
+- `docs/` has ops runbooks: `talos-upgrade.md` (upgrade order: control plane first, then workers, then `upgrade-k8s`), `velero-restore.md`, `managing-garage.md`, `control-plane-shutdown.md` (drbdadm down before storagenode shutdown), `linstor-recovery.md` (satellite offline, quorum loss / Outdated volumes, stuck `drbdadm down`), `zfs.md`, `resource-requests-limits.md` (memory request == limit, no CPU limit).
 - `logs.md` is a running TODO/notes file (netpol rollout strategy, known issues). `toolkit/` has throwaway debug manifests. `tmp/`, `.private/`, `.venv/` are gitignored local scratch.
