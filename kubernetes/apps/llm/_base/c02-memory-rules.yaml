@@ -38,9 +38,16 @@ spec:
               GTT used is {{ $value | humanizePercentage }} of the GTT cap.
               Gufo may start failing allocations; raise the cap or reduce
               sessions/context/cache.
+        # Both Gufo host-memory alerts key off the working set (usage minus
+        # inactive file cache), not raw usage: Gufo deliberately keeps ~8 GiB
+        # of reclaimable page cache resident via --cache-ram-bytes, so raw
+        # usage pins at the limit by design and a usage-based alert fires
+        # permanently (it did on 2026-12-20 while the working set was 54% of
+        # the limit). The working set is what the kernel cannot reclaim
+        # before OOM. The Grafana dashboard still plots raw usage for context.
         - alert: C02GufoHostMemoryHigh
           expr: |
-            container_memory_usage_bytes{namespace="llm", container="gufo"}
+            container_memory_working_set_bytes{namespace="llm", container="gufo"}
             / on(namespace, pod, container) group_left
               kube_pod_container_resource_limits{namespace="llm", container="gufo", resource="memory"} > 0.90
           for: 10m
@@ -49,12 +56,13 @@ spec:
           annotations:
             summary: "Gufo host memory is above 90% of its limit"
             description: >-
-              Gufo cgroup usage (including page cache) is
+              Gufo working set (usage minus inactive page cache, the part
+              the kernel cannot reclaim before OOM) is
               {{ $value | humanizePercentage }} of its memory limit. OOM risk
               if it keeps climbing.
         - alert: C02GufoHostMemoryCritical
           expr: |
-            container_memory_usage_bytes{namespace="llm", container="gufo"}
+            container_memory_working_set_bytes{namespace="llm", container="gufo"}
             / on(namespace, pod, container) group_left
               kube_pod_container_resource_limits{namespace="llm", container="gufo", resource="memory"} > 0.97
           for: 5m
@@ -63,7 +71,7 @@ spec:
           annotations:
             summary: "Gufo host memory is at its limit"
             description: >-
-              Gufo cgroup usage is {{ $value | humanizePercentage }} of its
+              Gufo working set is {{ $value | humanizePercentage }} of its
               memory limit; OOM risk. Lower --cache-ram-bytes or raise the
               request/limit and rebalance the c-02 system reservation.
         - alert: C02NodeMemoryAvailableLow
