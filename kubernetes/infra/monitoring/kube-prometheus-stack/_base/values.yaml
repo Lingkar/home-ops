@@ -132,15 +132,11 @@ alertmanager:
 prometheus-node-exporter:
   # Enable the DRM collector so c-02's amdgpu GTT (unified memory) is exported
   # as node_drm_memory_gtt_*; the GPU maps node RAM through GTT, which is not
-  # charged to the Gufo pod cgroup. The bundled node-exporter subchart (4.60.1
-  # in kps 92.17.1) renders only the path args plus extraArgs — the filesystem
-  # exclusions ARE the subchart's default extraArgs, so setting extraArgs
-  # replaces them and both must be repeated here. If a future chart bump
-  # reintroduces a defaultArgs mechanism, drop the duplicates (node-exporter
-  # rejects duplicate flags at startup).
+  # charged to the Gufo pod cgroup. The filesystem exclusions come from the
+  # bundled node-exporter subchart defaults (restored in kps 96.2.1) — do NOT
+  # repeat them here: node-exporter rejects duplicate flags at startup and the
+  # pod crash-loops.
   extraArgs:
-    - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
-    - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$
     - --collector.drm
   resources:
     requests:
