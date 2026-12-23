@@ -112,7 +112,7 @@ spec:
               mountPath: /models
       containers:
         - name: gufo
-          image: docker.io/kyuz0/amd-strix-halo-toolboxes:rocm-10.0-gufo@sha256:f6050622316a6b16e1e2859eadc352e782f3e6952980033809a0d3baf2ecc26d
+          image: docker.io/kyuz0/amd-strix-halo-toolboxes:rocm-10.0-gufo@sha256:85bd0ff1199c2e9372fbfc861e2ff359a53cdc47392b9d28920da5cec121bf73
           command:
             - /bin/sh
             - -ceu
