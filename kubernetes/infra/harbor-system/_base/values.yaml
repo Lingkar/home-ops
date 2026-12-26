@@ -26,9 +26,9 @@ core:
   resources:
     requests:
       cpu: 20m
-      memory: 152Mi
+      memory: 80Mi
     limits:
-      memory: 152Mi
+      memory: 80Mi
   nodeSelector:
     kubernetes.io/arch: amd64
 jobservice:
@@ -54,9 +54,9 @@ registry:
     resources:
       requests:
         cpu: 10m
-        memory: 64Mi
+        memory: 48Mi
       limits:
-        memory: 64Mi
+        memory: 48Mi
   controller:
     resources:
       requests:
