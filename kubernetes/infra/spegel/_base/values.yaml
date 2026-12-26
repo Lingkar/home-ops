@@ -11,6 +11,6 @@ grafanaDashboard:
 resources:
   requests:
     cpu: 100m
-    memory: 80Mi
+    memory: 64Mi
   limits:
-    memory: 80Mi
+    memory: 64Mi
