@@ -4,10 +4,10 @@ provider:
 resourcesCrossplane:
   requests:
     cpu: 50m
-    memory: 320Mi
+    memory: 240Mi
   limits:
     cpu: null
-    memory: 320Mi
+    memory: 240Mi
 resourcesRBACManager:
   requests:
     cpu: 10m
