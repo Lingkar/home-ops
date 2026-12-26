@@ -57,11 +57,20 @@ spec:
     matchLabels:
       k8s:app.kubernetes.io/name: gufo
   ingress:
-    # Only the auth proxy may reach Gufo; auth stays enforced by gufo-auth.
+    # Only the auth proxy and Prometheus may reach Gufo; auth stays enforced by gufo-auth.
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: llm
             k8s:app.kubernetes.io/name: gufo-auth
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # Prometheus scrape (gufo-inference dashboard).
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: prometheus
       toPorts:
         - ports:
             - port: "8080"
