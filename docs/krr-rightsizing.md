@@ -199,3 +199,45 @@ Run KRR against them separately and keep that report private; use the
 
 See `docs/c02-shutdown.md` for how the right-sizing changes interact with the
 two-node maintenance window.
+
+## Findings (2026-12-26, 240h, no-Docker fallback)
+
+Re-ran the `simple` math through the no-Docker fallback (Prometheus proxy
+queries + KSM OOM flags). The binding constraint at capture time was memory
+REQUESTS, not usage: node allocations were c-01 95%, c-02 94%, rpi-00 98%
+while actual usage sat around 36%. Changes applied (all request==limit, no
+cpu limits):
+
+| Workload | Change | File |
+|---|---|---|
+| loki chunks-cache | 8704Mi → 6400Mi | `kubernetes/infra/monitoring/loki/_base/values.yaml` |
+| ate-system: atelet / ate-api / agentgateway (router, egress) / ate-controller / k8s-credential-provider | chart defaults → 96 / 112 / 64 / 80 / 64Mi; cpu limits dropped | `kubernetes/infra/ate-system/{substrate,substrate-atelet}/_base/values.yaml` |
+| spegel registry | 80Mi → 64Mi | `kubernetes/infra/spegel/_base/values.yaml` |
+| harbor core / registry | 152Mi → 80Mi / 64Mi → 48Mi | `kubernetes/infra/harbor-system/_base/values.yaml` |
+| crossplane | 320Mi → 240Mi | `kubernetes/infra/crossplane-system/_base/values.yaml` |
+| immich-server | 6Gi/6Gi → 1536Mi request / 7680Mi limit (bursty Path-B; first `scripts/resources-allowlist` entry) | `kubernetes/apps/immich/_base/values.yaml` |
+| prometheus | 2Gi → 2432Mi (raise) | `kubernetes/infra/monitoring/kube-prometheus-stack/_base/values.yaml` |
+| flux source-controller | 160Mi → 256Mi (raise; 3 OOMKills in 240h, latest 2026-12-23, exit 137) | `kubernetes/infra/flux-system/flux-instance/_base/values.yaml` |
+| kagent controller | chart defaults (128Mi request, 512Mi + cpu:2 limit) → 384Mi, cpu limit dropped | `kubernetes/infra/kagent/operator/_base/values.yaml` |
+
+Skipped — falco manager: 512Mi/1Gi/cpu:1 are falco-operator v0.4.1 defaults
+(not present in falco.yaml). Declaring a `falco` container under
+`podTemplateSpec` would disable `applyVersionOverride`, decoupling the
+renovate-managed `spec.version` from the image, and the operator's
+structured merge retains `limits.cpu:1000m`. Not right-sizeable without
+breaking repo rules; revisit if upstream grows a values-level knob.
+
+Corrections to earlier figures:
+
+- prometheus cpu p95 over the 240h window is 57m, not the 242m recorded for
+  2026-12-20 — that spike was a pod-recreation startup artifact.
+  `requests.cpu: 150m` stays.
+- kube-state-metrics did not restart during this window; the restarts noted
+  earlier did not recur.
+- cadvisor metrics are missing for flux-system, so KSM
+  `kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}` is
+  the OOM source of truth there (used for the source-controller raise).
+
+scroop (private repo) is out of scope for this pass; its `nfs-media-books`
+pod was in Error during the window as part of concurrent work, unrelated to
+right-sizing.
