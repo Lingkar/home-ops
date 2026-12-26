@@ -8,3 +8,10 @@ objectStore:
   region: garage
   pathStyle: true
   credentialsSecret: substrate-garage-credentials
+atelet:
+  resources:
+    requests:
+      memory: 96Mi
+    limits:
+      cpu: null
+      memory: 96Mi

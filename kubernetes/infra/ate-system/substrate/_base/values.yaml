@@ -24,14 +24,48 @@ ateApi:
     bootstrapOwners:
       - spiffe://cluster.local/ns/kagent/sa/kagent-controller
       - system:serviceaccount:ate-system:ate-client
+  resources:
+    requests:
+      memory: 112Mi
+    limits:
+      cpu: null
+      memory: 112Mi
+ateController:
+  resources:
+    requests:
+      memory: 80Mi
+    limits:
+      cpu: null
+      memory: 80Mi
 atenetRouter:
   ingressAllowedSPIFFEIDs:
     - spiffe://cluster.local/ns/kagent/sa/kagent-controller
+  agentgateway:
+    resources:
+      requests:
+        memory: 64Mi
+      limits:
+        cpu: null
+        memory: 64Mi
+atenetEgress:
+  agentgateway:
+    resources:
+      requests:
+        memory: 64Mi
+      limits:
+        cpu: null
+        memory: 64Mi
 credentialProvider:
   namespacePolicies:
     - atespace: kagent
       allowedNamespaces:
         - kagent
+  resources:
+    requests:
+      memory: 64Mi
+    limits:
+      cpu: null
+      memory: 64Mi
 objectStorePlugin:
   extraEnv:
     - name: AWS_REGION
