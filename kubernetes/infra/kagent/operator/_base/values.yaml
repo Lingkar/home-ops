@@ -27,6 +27,14 @@ config:
 controller:
   substrateClientCertificate:
     enabled: true
+  # Sized from the 2026-12-26 KRR-equivalent 240h max x1.15; limits.cpu: null
+  # cancels the cpu limit the chart injects by default (renders omitted).
+  resources:
+    requests:
+      memory: 384Mi
+    limits:
+      cpu: null
+      memory: 384Mi
 providers:
   default: openAI
   openAI:
