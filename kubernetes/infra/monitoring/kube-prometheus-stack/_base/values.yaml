@@ -27,9 +27,9 @@ prometheus:
     resources:
       requests:
         cpu: 150m
-        memory: 2Gi
+        memory: 2432Mi
       limits:
-        memory: 2Gi
+        memory: 2432Mi
     storageSpec:
       volumeClaimTemplate:
         metadata:
