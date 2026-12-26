@@ -1,0 +1,13 @@
+# Path-B exceptions to the resource conventions
+# (docs/resource-requests-limits.md, "Bursty workloads").
+#
+# One repo-relative path per line; '#' starts a comment (full-line or trailing).
+# Being listed waives ONLY the "limits.memory equals requests.memory" rule for
+# that file — "limits.cpu is never set" still applies, allowlisted or not.
+# Every entry needs a comment naming the workload and the measurements behind
+# the split, so the exception stays auditable.
+
+# immich-server: bursty indexing on a low idle baseline. 240h max 1205Mi ->
+# request 1536Mi (max x 1.15); Oct-2026 OOM at the old 6144Mi limit ->
+# limit 7680Mi (x 1.25). See feat(immich): bursty memory shape for immich-server.
+kubernetes/apps/immich/_base/values.yaml

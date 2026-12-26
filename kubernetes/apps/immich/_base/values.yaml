@@ -36,12 +36,15 @@ server:
     main:
       containers:
         main:
+          # Bursty shape (docs/resource-requests-limits.md, "Bursty workloads"):
+          # request = 240h max (1205Mi) x 1.15; limit = Oct-2026 OOM point
+          # (6144Mi) x 1.25. Allowlisted in scripts/resources-allowlist.
           resources:
             requests:
               cpu: 100m
-              memory: 6Gi
+              memory: 1536Mi
             limits:
-              memory: 6Gi
+              memory: 7680Mi
 
 machine-learning:
   controllers:

@@ -29,6 +29,34 @@ KRR's output already satisfies both invariants. Do not "improve" it by widening 
 memory limit afterwards; if a workload needs more, raise request and limit together
 and record the reason in the commit message (see `chore(mysql): raise memory limit`).
 
+## Bursty workloads
+
+Invariant 1 has one documented exception, for workloads whose memory use is
+spiky rather than steady: a low idle baseline with indexing or ML-adjacent
+bursts on top. Sizing them request==limit forces a bad choice — a request
+large enough to survive the bursts wastes scheduling headroom the rest of the
+time, or a limit that survives them OOM-kills the pod at the first spike above
+it. The bursty shape splits the two numbers instead:
+
+- `requests.memory`: the 240h maximum working set × 1.15 — what the pod uses
+  "normally", bursts included, so scheduling and eviction reflect real use.
+- `limits.memory`: the historical OOM point × 1.25 (same rule as "How to
+  size") — a ceiling reached only by outliers, well above anything the 240h
+  window saw.
+
+This stays safe under memory pressure because the kubelet evicts
+request-exceeders first and `oom_score_adj` targets low-request pods: a
+bursting container sits above its request only briefly, and when a node really
+runs out it is shed before the Guaranteed workloads.
+
+The exception is opt-in per file. Add the repo-relative path to
+`scripts/resources-allowlist` with a comment naming the workload and the
+measurements behind the split; `task lint:resources` then waives the equality
+rule for that file only — the no-cpu-limit rule still applies everywhere. The
+first entry is `kubernetes/apps/immich/_base/values.yaml`
+(`feat(immich): bursty memory shape for immich-server`): request 1536Mi
+(240h max 1205Mi × 1.15), limit 7680Mi (the Oct-2026 OOM at 6144Mi × 1.25).
+
 ## Shapes
 
 Raw manifest:

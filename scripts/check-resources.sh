@@ -5,6 +5,10 @@ set -Eeuo pipefail
 #   - limits.memory equals requests.memory (no memory overcommit, no limit-less memory)
 #   - limits.cpu is never set (omit the key; `cpu: null` only overrides a chart default)
 #
+# Files listed in scripts/resources-allowlist are the documented "bursty
+# workloads" exception: the memory-equality rule is waived for them, the
+# no-cpu-limit rule is not.
+#
 # yq converts each file to a JSON stream; jq does the whole scan and every
 # comparison. No filtering happens in yq on purpose: this yq build's select()
 # does not evaluate comparisons reliably and passed false positives through.
@@ -34,15 +38,42 @@ if command -v jq >/dev/null 2>&1; then JQ=(jq); else JQ=(mise x -- jq); fi
 # is set (an explicit null is fine: it overrides a chart default) or when
 # requests.memory differs from limits.memory, including when one side is missing.
 # The comparison is literal, so equal quantities must be spelled identically.
+# enforce_eq=false (an allowlisted bursty file) drops the memory-equality clause
+# only; the limits.cpu rule always applies. It must be a JSON boolean, not 0/1:
+# in jq only false and null are falsy, so a numeric 0 would stay truthy.
+# $enforce_eq is jq's, not the shell's: it arrives via --argjson below.
+# shellcheck disable=SC2016
 JQ_FILTER='
     .. | objects
     | select(has("requests") or has("limits"))
     | {rm: (.requests.memory? // null),
        lm: (.limits.memory? // null),
        lc: (.limits.cpu? // null)}
-    | select((.lc != null) or (.rm != .lm))
+    | select((.lc != null) or ($enforce_eq and (.rm != .lm)))
     | "requests.memory: \(.rm // "none"), limits.memory: \(.lm // "none"), limits.cpu: \(.lc // "none")"
 '
+
+# Path-B exceptions (docs/resource-requests-limits.md, "Bursty workloads"):
+# repo-relative paths of files allowed to run with limits.memory above
+# requests.memory. Matching is exact against the path given on the command
+# line (pre-commit passes repo-relative paths); anything else is linted in
+# full, so a mis-spelled entry fails closed.
+ALLOWLIST_FILE="${SCRIPT_DIR}/resources-allowlist"
+
+is_allowlisted() {
+    local file="$1" entry
+    [[ -f "${ALLOWLIST_FILE}" ]] || return 1
+    # "|| [[ -n ... ]]" also processes a final line without a trailing newline.
+    while IFS= read -r entry || [[ -n "${entry}" ]]; do
+        entry="${entry%%"#"*}"
+        entry="${entry#"${entry%%[![:space:]]*}"}"
+        entry="${entry%"${entry##*[![:space:]]}"}"
+        if [[ -n "${entry}" && "${file}" == "${entry}" ]]; then
+            return 0
+        fi
+    done <"${ALLOWLIST_FILE}"
+    return 1
+}
 
 if [[ $# -gt 0 ]]; then
     files=("$@")
@@ -58,9 +89,14 @@ for file in "${files[@]}"; do
     *.sops.yaml | *.sops.yml) continue ;;
     esac
 
+    enforce_eq=true
+    if is_allowlisted "${file}"; then
+        enforce_eq=false
+    fi
+
     if ! report="$(
         {
-            "${YQ[@]}" -o=json -I0 '.' "${file}" | "${JQ[@]}" -r "${JQ_FILTER}"
+            "${YQ[@]}" -o=json -I0 '.' "${file}" | "${JQ[@]}" -r --argjson enforce_eq "${enforce_eq}" "${JQ_FILTER}"
         } 2>&1
     )"; then
         log error "could not scan ${file}" "detail=${report}"
