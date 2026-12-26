@@ -62,9 +62,9 @@ chunksCache:
   resources:
     requests:
       cpu: 100m
-      memory: 8704Mi
+      memory: 6400Mi
     limits:
-      memory: 8704Mi
+      memory: 6400Mi
 resultsCache:
   resources:
     requests:
