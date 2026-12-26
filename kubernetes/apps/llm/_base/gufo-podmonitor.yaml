@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/monitoring.coreos.com/podmonitor_v1.json
+# Scrape Gufo's engine metrics (/metrics: token flow, prefix cache, DFlash2 and
+# prompt-lookup speculative decoding, latency histograms, shared-session state,
+# per-session counters) into Prometheus; visualized by the gufo-inference
+# Grafana dashboard in this directory.
+#
+# PodMonitor rather than ServiceMonitor: the gufo Service only carries the Flux
+# commonMetadata label (app.kubernetes.io/name=llm), while the pod label below
+# is declared by the deployment and is its own selector. The live Prometheus
+# runs with empty pod/service monitor selectors (podMonitorSelectorNilUsesHelmValues
+# = false), so this is picked up without label wiring — same mechanism that
+# scrapes the cross-namespace cnpg/piraeus monitors.
+#
+# Dependency: the gufo CiliumNetworkPolicy only admits ingress from gufo-auth;
+# until a policy allows the Prometheus pods in, this target stays down.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: gufo
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gufo
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s

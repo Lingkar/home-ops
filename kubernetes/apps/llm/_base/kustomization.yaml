@@ -9,4 +9,13 @@ resources:
   - httproute.yaml
   - netpol.yaml
   - c02-memory-rules.yaml
+  - gufo-podmonitor.yaml
+  - gufo-inference-dashboard.yaml
   - secret.sops.yaml
+configMapGenerator:
+  - name: gufo-inference-dashboard
+    behavior: create
+    files:
+      - dashboard.json=gufo-inference-dashboard.json
+configurations:
+  - kustomizeconfig.yaml
