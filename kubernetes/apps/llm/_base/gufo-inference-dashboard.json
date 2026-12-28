@@ -262,7 +262,7 @@
         "type": "prometheus",
         "uid": "$${datasource}"
       },
-      "description": "llamacpp:n_tokens_max over the deployment's --context (524288). If the context flag changes, update this expression.",
+      "description": "llamacpp:n_tokens_max over the deployment's --context (491520). If the context flag changes, update this expression.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -319,10 +319,10 @@
             "uid": "$${datasource}"
           },
           "exemplar": true,
-          "expr": "100 * llamacpp:n_tokens_max / 524288",
+          "expr": "100 * llamacpp:n_tokens_max / 491520",
           "hide": false,
           "interval": "",
-          "legendFormat": "of 524288",
+          "legendFormat": "of 491520",
           "refId": "A"
         }
       ],

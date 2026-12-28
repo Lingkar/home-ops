@@ -132,8 +132,9 @@ Switched `llm` to the Gufo engine (PR `gufo-org/gufo#1614`, merged
 2026-12-04) serving `unsloth/Qwen4-35B-A3B-GGUF` revision
 `85a51187d937d87d799be9a10fa30732ee31432c`, quant `UD-Q4_K_XL` (2 shards) with
 `mmproj-BF16.gguf` for images. Context started at 262,144 on the shared
-128 GiB c-02 and was raised to 524,288 on 2026-12-28 (the model's 1M maximum
-stays deferred — see the context-raise section below); the RAM cache is capped
+128 GiB c-02 and was raised to 491,520 (480K) with 4 sessions kept on
+2026-12-28 (the model's 1M maximum stays deferred — see the context-raise
+section below); the RAM cache is capped
 at 8 GiB instead of Gufo's default auto (up to 32 GiB) to leave room for the
 rest of the node. Request bodies are raised to 32 MiB so image payloads are
 not rejected by Gufo's 8 MiB default.
@@ -163,37 +164,53 @@ regresses against the `85a51187` target, fall back to MTP first and
 separately consider bumping the target to Unsloth revision `400b9113`
 (new shard-1 sha256, ~24 GB re-download).
 
-### Context raise 262,144 → 524,288 (2026-12-28)
+### Context raise 262,144 → 491,520 (2026-12-28)
 
-Raised `--context` from 262,144 to 524,288 on 14 days of Prometheus evidence:
-prompt p50/p95/p99 = 64K/223K/254K tokens (p99 was 97% of the old ceiling),
-`n_tokens_max` peaked at 247,759 without pinning, zero `length` truncations
-across 847 requests, zero preemptions and zero OOMKills. Memory had headroom
-on both constraints: GTT peaked at 43.25 GiB of the 56 GiB schematic cap
-(77%; the pre-cap era reached 48.9 GiB, so worst-case headroom is ~7 GiB and
-the `C02GpuUnifiedMemory*` alerts are the backstop), and the KV pool
-(`gufo_shared_state_bytes`) is pre-allocated at 14.04 GiB but only lazily
-backed — charged peaked at 6.4 GiB. Host working set peaked near 9 GiB of the
-16 GiB limit. The 512K pool reservation should land near 28 GiB (still lazy) —
-verify at startup rather than assume.
+`--context` 262,144 → 491,520 (480K), `--sessions` stays 4. First attempt
+262,144 → 524,288 at 4 sessions failed at load: "text runner request-state
+claim exceeds state capacity: 4 sessions at 524288-token context need
+16781526280 bytes (15.6 GiB) each, but only 31264214400 bytes (29.1 GiB) of
+GPU memory is available … at most 1 session fits at this context".
+Per-session state is linear in context: demand-mapped K/V 22,528 B/token (the
+shared pool) plus fixed state 8,901 B/token + ~304 MB (vision state budget,
+indexer keys, pooled block keys, GDN state, rollback rows, DFlash2 ring).
+Gufo's `FitSessions` admits N sessions when N × fixed + KV ≤ capacity
+(29.1 GiB free GTT after weights): 4 sessions at 524,288 needs 31.69 GB (1.4%
+short, refused); 4 at 491,520 needs 29.79 GB (4.7% margin) and shares a
+10.3 GiB demand-mapped KV pool (`gufo_shared_state_bytes=11072962560`,
+full_context_sessions=1). 3 sessions at 524,288 would fit (14.5% margin) but
+the 4th slot was kept. Capacity headroom by session count (this image,
+Q4 + DFlash2): 1 → ~960K tokens, 2 → ~720K, 3 → ~576K, 4 → ~517K (4 × 480K
+chosen). 1M stays deferred: a single 1M session is refused (full_sessions=0)
+under the 56 GiB GTT cap. 512K at 4 sessions needs the GTT cap raised
+(56 → 60 GiB schematic + kubelet systemReserved 52 → 56 GiB, installer
+rebuild + c-02 reboot in a maintenance window; see `docs/talos-upgrade.md`,
+`docs/c02-shutdown.md`).
 
-1M stays deferred: the pool reservation would scale to the full 56 GiB GTT
-cap, and depth latency is already bad (prefill p99 81s, TTFT p99 107s at
-~254K prompts) — a larger ceiling only lets bigger prompts run, slower.
+Demand evidence (14d): prompt p50/p95/p99 = 64K/223K/254K tokens (p99 at 97%
+of the old ceiling), `n_tokens_max` peaked at 247,759 without pinning, zero
+`length` truncations across 847 requests, zero preemptions, zero OOMKills.
+Depth latency is already high (prefill p99 81s, TTFT p99 107s at ~254K).
+Concurrency: busy 8.4% of the time, ≥2 sessions 5.1%, ≥3 2.5%, ≥4 1.5%.
+GTT peaked at 43.25 GiB of the 56 GiB schematic cap (77%; the pre-cap era
+reached 48.9 GiB, so worst-case headroom is ~7 GiB and the
+`C02GpuUnifiedMemory*` alerts are the backstop); host working set peaked near
+9 GiB of the 16 GiB limit.
 
 Post-rollout (Recreate strategy: brief LLM downtime while the pod reloads):
 
-- [ ] Startup: `gufo_shared_state_bytes` ≈ 28 GiB and stays lazy (charged ≪
-      pool); GTT and host working set do not spike; pod Ready within the
-      20-minute startupProbe
-- [ ] 1–2 weeks: GTT peak vs the 56 GiB cap, `gufo_shared_state_charged_bytes`,
-      `llamacpp:kv_cache_usage_ratio`, preemptions/deferrals, host working set
-      vs 16 GiB, prefill/TTFT latency
-- [ ] Only revisit 1M if the pool stays lazy, GTT peak stays <70%, no
-      preemptions, and real >512K demand shows up
+- [ ] Startup: log shows `event=sessions_share_state sessions=4 context=491520
+      full_context_sessions=1 shared_state_bytes=11072962560`; pod Ready within
+      the 20-minute startupProbe
+- [ ] 1–2 weeks: GTT peak vs the 56 GiB cap, `gufo_shared_state_charged_bytes`
+      vs 10.3 GiB, `llamacpp:kv_cache_usage_ratio`, preemptions/deferrals,
+      host working set vs 16 GiB, prefill/TTFT latency
+- [ ] Only revisit 512K/1M if real demand shows up; 512K needs the GTT cap
+      bump, 1M is refused even for one session today
 
-Rollback: revert the commit, or set `--context` back to 262144 and the Context
-high-water panel in `gufo-inference-dashboard.json` back to 262144.
+Rollback: revert the commit, or restore `--context 262144` and set the Context
+high-water panel in `gufo-inference-dashboard.json` back to 262144 (`--sessions`
+stays 4).
 
 - [ ] Confirm `/v1/models` returns `qwen4-35b-a3b`, `Qwen4-35B-A3B`, and the
       `qwen3.8-flash-next` compatibility alias
