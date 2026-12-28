@@ -4,7 +4,7 @@ controllers:
     containers:
       main:
         image:
-          # renovate: datasource=docker depName=immich-app/immich-server
+          # renovate: datasource=docker depName=ghcr.io/immich-app/immich-server
           tag: v4.0.0
         env:
           TZ: Europe/Amsterdam
