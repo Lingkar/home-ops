@@ -131,10 +131,12 @@ Start in auditing mode:
 Switched `llm` to the Gufo engine (PR `gufo-org/gufo#1614`, merged
 2026-12-04) serving `unsloth/Qwen4-35B-A3B-GGUF` revision
 `85a51187d937d87d799be9a10fa30732ee31432c`, quant `UD-Q4_K_XL` (2 shards) with
-`mmproj-BF16.gguf` for images. Context starts at 262,144 (not the model's 1M maximum) on the shared
-128 GiB c-02, and the RAM cache is capped at 8 GiB instead of Gufo's default
-auto (up to 32 GiB) to leave room for the rest of the node. Request bodies are
-raised to 32 MiB so image payloads are not rejected by Gufo's 8 MiB default.
+`mmproj-BF16.gguf` for images. Context started at 262,144 on the shared
+128 GiB c-02 and was raised to 524,288 on 2026-12-28 (the model's 1M maximum
+stays deferred — see the context-raise section below); the RAM cache is capped
+at 8 GiB instead of Gufo's default auto (up to 32 GiB) to leave room for the
+rest of the node. Request bodies are raised to 32 MiB so image payloads are
+not rejected by Gufo's 8 MiB default.
 
 Speculative decoding switched from the built-in `blk.40` MTP head
 (`--speculative mtp`, no sidecar file) to DFlash2 on 2026-12-13:
@@ -161,6 +163,38 @@ regresses against the `85a51187` target, fall back to MTP first and
 separately consider bumping the target to Unsloth revision `400b9113`
 (new shard-1 sha256, ~24 GB re-download).
 
+### Context raise 262,144 → 524,288 (2026-12-28)
+
+Raised `--context` from 262,144 to 524,288 on 14 days of Prometheus evidence:
+prompt p50/p95/p99 = 64K/223K/254K tokens (p99 was 97% of the old ceiling),
+`n_tokens_max` peaked at 247,759 without pinning, zero `length` truncations
+across 847 requests, zero preemptions and zero OOMKills. Memory had headroom
+on both constraints: GTT peaked at 43.25 GiB of the 56 GiB schematic cap
+(77%; the pre-cap era reached 48.9 GiB, so worst-case headroom is ~7 GiB and
+the `C02GpuUnifiedMemory*` alerts are the backstop), and the KV pool
+(`gufo_shared_state_bytes`) is pre-allocated at 14.04 GiB but only lazily
+backed — charged peaked at 6.4 GiB. Host working set peaked near 9 GiB of the
+16 GiB limit. The 512K pool reservation should land near 28 GiB (still lazy) —
+verify at startup rather than assume.
+
+1M stays deferred: the pool reservation would scale to the full 56 GiB GTT
+cap, and depth latency is already bad (prefill p99 81s, TTFT p99 107s at
+~254K prompts) — a larger ceiling only lets bigger prompts run, slower.
+
+Post-rollout (Recreate strategy: brief LLM downtime while the pod reloads):
+
+- [ ] Startup: `gufo_shared_state_bytes` ≈ 28 GiB and stays lazy (charged ≪
+      pool); GTT and host working set do not spike; pod Ready within the
+      20-minute startupProbe
+- [ ] 1–2 weeks: GTT peak vs the 56 GiB cap, `gufo_shared_state_charged_bytes`,
+      `llamacpp:kv_cache_usage_ratio`, preemptions/deferrals, host working set
+      vs 16 GiB, prefill/TTFT latency
+- [ ] Only revisit 1M if the pool stays lazy, GTT peak stays <70%, no
+      preemptions, and real >512K demand shows up
+
+Rollback: revert the commit, or set `--context` back to 262144 and the Context
+high-water panel in `gufo-inference-dashboard.json` back to 262144.
+
 - [ ] Confirm `/v1/models` returns `qwen4-35b-a3b`, `Qwen4-35B-A3B`, and the
       `qwen3.8-flash-next` compatibility alias
 - [ ] Confirm image input works via `/v1/chat/completions` (PNG data URL)
@@ -174,8 +208,8 @@ separately consider bumping the target to Unsloth revision `400b9113`
       excluded with thinking off; we run `--think on --reasoning-effort high`)
 - [ ] Check non-Latin prompts (Cyrillic/Arabic/CJK) for the `ignore_merges`
       tokenizer gap noted in the PR review
-- [ ] Measure RSS and decode/prefill at depth; raise context toward 1M only with
-      real headroom
+- [ ] Measure RSS and decode/prefill at depth; 1M stays deferred until the
+      criteria in the context-raise section above are met
 - [ ] Verify the new PVC landed on c-02 (`ssd-lvm-thin-1` autoplace with the
       pod's c-02 nodeSelector; check the LINSTOR resource)
 - [ ] Remove old `llm-models` 40 GiB PVC in a separate cleanup once stable
