@@ -197,7 +197,7 @@ spec:
     spec:
       containers:
         - name: redis
-          image: docker.io/redis/redis-stack:7.2.0-v11
+          image: docker.io/redis/redis-stack:7.2.0-v11@sha256:96a8426b991a06c1e07198c5af5a62d0b24e87a7dfd6a1efaff19c2d80af836b
           ports:
             - containerPort: 6379
               name: redis
