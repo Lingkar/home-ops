@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/fluxcd/flagger
-  tag: 1.45.0
+  tag: 1.45.0@sha256:15b372d35012f9ae450f9030bc82217369c0aee082ed5a5225830010cf972b2b
 meshProvider: gatewayapi:v1
 crd:
   create: true
