@@ -171,7 +171,7 @@
             "uid": "$${datasource}"
           },
           "exemplar": true,
-          "expr": "100 * rate(gufo_prefix_cache_hits_total[$__rate_interval]) / rate(gufo_prefix_cache_queries_total[$__rate_interval])",
+          "expr": "100 * rate(gufo_prefix_cache_hits_total[$__rate_interval]) / clamp_min(rate(gufo_prefix_cache_queries_total[$__rate_interval]), 1e-10)",
           "hide": false,
           "interval": "",
           "legendFormat": "hit %",
@@ -600,7 +600,7 @@
             "uid": "$${datasource}"
           },
           "exemplar": true,
-          "expr": "100 * rate(gufo_prefix_cache_hits_total[$__rate_interval]) / rate(gufo_prefix_cache_queries_total[$__rate_interval])",
+          "expr": "100 * rate(gufo_prefix_cache_hits_total[$__rate_interval]) / clamp_min(rate(gufo_prefix_cache_queries_total[$__rate_interval]), 1e-10)",
           "hide": false,
           "interval": "",
           "legendFormat": "hit %",
@@ -1174,7 +1174,7 @@
             "uid": "$${datasource}"
           },
           "exemplar": true,
-          "expr": "100 * rate(llamacpp:spec_decode_num_accepted_tokens_total[$__rate_interval]) / rate(llamacpp:spec_decode_num_draft_tokens_total[$__rate_interval])",
+          "expr": "100 * rate(llamacpp:spec_decode_num_accepted_tokens_total[$__rate_interval]) / clamp_min(rate(llamacpp:spec_decode_num_draft_tokens_total[$__rate_interval]), 1e-10)",
           "hide": false,
           "interval": "",
           "legendFormat": "accepted %",
@@ -1241,7 +1241,7 @@
             "uid": "$${datasource}"
           },
           "exemplar": true,
-          "expr": "rate(llamacpp:spec_decode_num_draft_tokens_total[$__rate_interval]) / rate(llamacpp:spec_decode_num_drafts_total[$__rate_interval])",
+          "expr": "rate(llamacpp:spec_decode_num_draft_tokens_total[$__rate_interval]) / clamp_min(rate(llamacpp:spec_decode_num_drafts_total[$__rate_interval]), 1e-10)",
           "hide": false,
           "interval": "",
           "legendFormat": "drafted/round",
@@ -1253,7 +1253,7 @@
             "uid": "$${datasource}"
           },
           "exemplar": true,
-          "expr": "rate(llamacpp:spec_decode_num_accepted_tokens_total[$__rate_interval]) / rate(llamacpp:spec_decode_num_drafts_total[$__rate_interval])",
+          "expr": "rate(llamacpp:spec_decode_num_accepted_tokens_total[$__rate_interval]) / clamp_min(rate(llamacpp:spec_decode_num_drafts_total[$__rate_interval]), 1e-10)",
           "hide": false,
           "interval": "",
           "legendFormat": "accepted/round",
@@ -1323,7 +1323,7 @@
             "uid": "$${datasource}"
           },
           "exemplar": true,
-          "expr": "100 * rate(gufo_spec_lookup_accepted_tokens_total[$__rate_interval]) / rate(gufo_spec_lookup_tokens_total[$__rate_interval])",
+          "expr": "100 * rate(gufo_spec_lookup_accepted_tokens_total[$__rate_interval]) / clamp_min(rate(gufo_spec_lookup_tokens_total[$__rate_interval]), 1e-10)",
           "hide": false,
           "interval": "",
           "legendFormat": "accepted %",
@@ -1885,7 +1885,7 @@
             "uid": "$${datasource}"
           },
           "exemplar": true,
-          "expr": "100 * rate(gufo_slot_draft_accepted_tokens_total[$__rate_interval]) / rate(gufo_slot_draft_tokens_total[$__rate_interval])",
+          "expr": "100 * rate(gufo_slot_draft_accepted_tokens_total[$__rate_interval]) / clamp_min(rate(gufo_slot_draft_tokens_total[$__rate_interval]), 1e-10)",
           "hide": false,
           "interval": "",
           "legendFormat": "slot {{slot}}",
