@@ -48,7 +48,7 @@ linstorCluster:
       spec:
         containers:
           - name: linstor-csi
-            image: quay.io/piraeusdatastore/piraeus-csi:v1.13.2@sha256:95be1c68d34501c93c50235e99a6c692be6c03c509754bc11bcd4359049c7b35
+            image: quay.io/piraeusdatastore/piraeus-csi:v1.13.4@sha256:e9901380796aa0fe8fe73eaee0a1aa0819f2e146760ecfa8d3ef1424555a40d1
             args:
               - --log-level=debug
               - --csi-endpoint=unix:///csi/csi.sock
@@ -82,7 +82,7 @@ linstorCluster:
           piraeus.io/storage: "true"
         containers:
           - name: linstor-csi
-            image: quay.io/piraeusdatastore/piraeus-csi:v1.13.2@sha256:95be1c68d34501c93c50235e99a6c692be6c03c509754bc11bcd4359049c7b35
+            image: quay.io/piraeusdatastore/piraeus-csi:v1.13.4@sha256:e9901380796aa0fe8fe73eaee0a1aa0819f2e146760ecfa8d3ef1424555a40d1
             args:
               - --log-level=debug
               - --csi-endpoint=unix://$(ADDRESS)
