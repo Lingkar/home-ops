@@ -74,7 +74,7 @@
        GTT as `node_drm_memory_gtt_*`; alerts `C02*` (PrometheusRule
        `c02-memory` in the `llm` namespace) and Grafana dashboard
        `c02-memory` (folder LLM). Details in "c-02 unified memory" below.
-- [/] c-02 should take into account correct allocatable memory given unified memory usage of the GPU.
+- [x] c-02 should take into account correct allocatable memory given unified memory usage of the GPU.
      - Committed 2026-12-13: GTT/TTM capped at 56 GiB (c-02 schematic) and
        kubelet `systemReserved.memory: 52Gi` → allocatable ~71 GiB. Needs a
        c-02 maintenance reboot, and only after gufo runs at 16Gi; see
