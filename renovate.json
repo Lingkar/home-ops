@@ -109,6 +109,17 @@
       "minimumGroupSize": 2
     },
     {
+      "description": "Bundle kagent-dev updates (kagent + substrate charts and images) into one PR",
+      "groupName": "kagent-dev",
+      "matchPackageNames": [
+        "/^ghcr\\.io\\/kagent-dev\\//",
+        "kagent"
+      ],
+      "group": {
+        "commitMessageTopic": "{{{groupName}}} group"
+      }
+    },
+    {
       "description": "Patch updates",
       "matchManagers": [
         "flux",
