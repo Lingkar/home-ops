@@ -5,6 +5,9 @@ metadata:
   name: immich
 spec:
   interval: 1h
+  # The v4 upgrade runs a forward-only DB migration plus a rolling update;
+  # 15m guards the wait against helm-controller's 5m default.
+  timeout: 15m
   chartRef:
     kind: OCIRepository
     name: immich

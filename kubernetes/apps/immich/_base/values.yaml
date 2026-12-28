@@ -5,7 +5,7 @@ controllers:
       main:
         image:
           # renovate: datasource=docker depName=immich-app/immich-server
-          tag: v3.2.0
+          tag: v4.0.0
         env:
           TZ: Europe/Amsterdam
           DB_HOSTNAME: cnpg-immich-rw
