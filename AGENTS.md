@@ -55,6 +55,10 @@ GitOps homelab: Kubernetes (Talos Linux) + Flux CD. `main` branch is live; Flux 
 - Local checks: `pre-commit run --all-files` (trailing-whitespace, yaml, codespell, semgrep secrets scan, k8s resource conventions). `task validate` runs kustomize build + kubeconform over the simulated Flux artifact layout; `task lint:scripts` shellchecks `scripts/`. `kubeconform` is available via mise for schema validation.
 - Commit style is conventional (`fix(helm):`, `chore(container):`, `feat(helm):`) — match it.
 
+## Comments
+
+- Only add comments when they really add value: a non-obvious invariant, a gotcha, or a pointer to a runbook or issue. Do not restate what the code does or explain why a field was added — that belongs in the commit message. When in doubt, leave the comment out.
+
 ## Git push policy
 
 - Agents must NEVER push to any remote or merge PRs. Commit locally directly on `main` (do not create feature branches); the user reviews the commits and pushes.
