@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/gateway.envoyproxy.io/backendtrafficpolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: envoy
+spec:
+  # Envoy's default route timeout is 15s. Disable it for every Gateway in
+  # this namespace so SSE streams, websockets and long-running agent calls
+  # (kagent, ntfy, LLM backends) are not cut off.
+  targetSelectors:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+  timeout:
+    http:
+      requestTimeout: 0s

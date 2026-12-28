@@ -2,4 +2,6 @@ resources:
   - cilium-gateway.yaml
   - cloudflare-dns.yaml
   - cloudflare-tunnel.yaml
+  - envoy-gateway-crds.yaml
+  - envoy-gateway.yaml
   - k8s-gateway.yaml

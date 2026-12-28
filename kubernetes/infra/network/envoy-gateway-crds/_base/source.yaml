@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/gitrepository-source-v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: envoy-gateway-crds
+spec:
+  # Only track changes under charts/; the rest of the repo is irrelevant for
+  # the raw (untemplated) CRDs applied below.
+  ignore:
+    - '/*'
+    - '!/charts/'
+  interval: 1h
+  ref:
+    tag: v1.10.1
+  url: https://github.com/envoyproxy/gateway

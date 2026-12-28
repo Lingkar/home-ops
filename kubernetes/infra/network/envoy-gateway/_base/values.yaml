@@ -1,0 +1,21 @@
+crds:
+  enabled: false
+global:
+  imageRegistry: mirror.gcr.io
+config:
+  envoyGateway:
+    provider:
+      kubernetes:
+        # Deploy the Envoy data plane into each Gateway's namespace instead
+        # of the controller namespace.
+        deploy:
+          type: GatewayNamespace
+deployment:
+  priorityClassName: platform-critical
+  envoyGateway:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        memory: 512Mi

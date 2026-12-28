@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: envoy-gateway-crds-apply
+spec:
+  interval: 1h
+  # Raw untemplated CRDs from the chart repo; the copies rendered through the
+  # chart's templates are not used. The envoy-gateway HelmRelease is installed
+  # with crds.enabled=false so the two never fight over ownership.
+  path: charts/gateway-helm/charts/crds/crds/generated
+  # Never prune or delete these: dropping a CRD would tear down every Gateway
+  # it serves, even if this Kustomization itself goes away.
+  prune: false
+  deletionPolicy: Orphan
+  retryInterval: 1m
+  sourceRef:
+    kind: GitRepository
+    name: envoy-gateway-crds
+  timeout: 5m
+  wait: true

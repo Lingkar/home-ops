@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app envoy-gateway-crds
+  namespace: flux-system
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  interval: 1h
+  path: ./network/envoy-gateway-crds/_base
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: ExternalArtifact
+    name: infra
+    namespace: flux-system
+  targetNamespace: network
+  # wait gates this Kustomization on the nested envoy-gateway-crds-apply KS,
+  # so the envoy-gateway KS (dependsOn this one) only applies once the CRDs
+  # the chart's resources need actually exist.
+  timeout: 10m
+  wait: true

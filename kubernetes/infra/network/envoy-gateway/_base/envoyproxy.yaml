@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/gateway.envoyproxy.io/envoyproxy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: envoy
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        replicas: 2
+        pod:
+          priorityClassName: platform-critical
+        container:
+          imageRepository: mirror.gcr.io/envoyproxy/envoy
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 512Mi
+      envoyService:
+        # Cilium's LB-IPAM serves the LoadBalancer IP; NodePorts would only
+        # expose the gateways on every node address.
+        allocateLoadBalancerNodePorts: false
+        # L2-announced IPs can arrive on any node; Local would drop traffic
+        # when no envoy pod runs there, so spread across the fleet instead.
+        externalTrafficPolicy: Cluster
+  shutdown:
+    drainTimeout: 180s
