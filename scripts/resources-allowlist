@@ -11,3 +11,11 @@
 # request 1536Mi (max x 1.15); Oct-2026 OOM at the old 6144Mi limit ->
 # limit 7680Mi (x 1.25). See feat(immich): bursty memory shape for immich-server.
 kubernetes/apps/immich/_base/values.yaml
+
+# atelet: cache-miss gVisor release extraction (zstd 128MiB window) on a low
+# idle baseline. Steady state <=45Mi -> request 96Mi (2026-12-26 KRR 240h max
+# x1.15); limit 512Mi leaves decoder + GC headroom above the 128MiB window
+# (upstream chart default is 1Gi). OOMKilled at the old 96Mi limit on c-02
+# (2026-12-28, first worker scheduled there). See fix(atelet): bursty memory
+# shape for gVisor release extraction.
+kubernetes/infra/ate-system/substrate-atelet/_base/values.yaml

@@ -9,9 +9,12 @@ objectStore:
   pathStyle: true
   credentialsSecret: substrate-garage-credentials
 atelet:
+  # Bursty shape (docs/resource-requests-limits.md, "Bursty workloads"):
+  # steady state <=45Mi, but a gVisor release cache miss extracts a tarball
+  # with a 128MiB zstd window. Allowlisted in scripts/resources-allowlist.
   resources:
     requests:
       memory: 96Mi
     limits:
       cpu: null
-      memory: 96Mi
+      memory: 512Mi
