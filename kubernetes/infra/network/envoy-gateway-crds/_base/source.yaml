@@ -6,9 +6,9 @@ metadata:
 spec:
   # Only track changes under charts/; the rest of the repo is irrelevant for
   # the raw (untemplated) CRDs applied below.
-  ignore:
-    - '/*'
-    - '!/charts/'
+  ignore: |
+    /*
+    !/charts/
   interval: 1h
   ref:
     tag: v1.10.1
