@@ -1,5 +1,4 @@
 resources:
-  - cilium-gateway.yaml
   - cloudflare-dns.yaml
   - cloudflare-tunnel.yaml
   - envoy-gateway-crds.yaml

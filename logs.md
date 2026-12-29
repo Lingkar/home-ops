@@ -451,3 +451,29 @@ re-run detection.
 Fix: restart the operator after the CRD bump, then check `attachedRoutes=1` on the `ssh`
 listener and a `portValue: 22` listener in the CiliumEnvoyConfig above. Keep the
 `renovate.json` ceiling until Cilium knows a newer bundle.
+
+## Envoy Gateway migration (2026-12-29)
+
+Cilium's default Envoy `grpc_web` filter (cilium#31933, fixed in #45984)
+breaks kagent's gRPC-Web API through the gateway. Envoy Gateway only
+injects `grpc_web` for listeners serving a GRPCRoute, and this cluster
+has none, so migrating fixes kagent by construction.
+
+Commit order: pre-deploy Envoy Gateway v1.10.1 alongside Cilium
+(`c6ef9338`; CRDs from raw chart sources via a wait-gated Orphan
+Kustomization — the chart's `crds.enabled` stays false because wiremind
+owns the Gateway API CRDs), ClientTrafficPolicy for real client IPs
+(`b4e42444`), GitRepository ignore string fix (`04c9552e`),
+source-controller 512Mi (`51732395`), remove Cilium gateways
+(`2b4fbe51`), activate Envoy Gateway as internal/external (this commit).
+
+Post-cutover checklist:
+- [ ] Gateways `internal`/`external` Programmed on 192.168.69.7/.8 (lbipam pins)
+- [ ] All HTTPRoutes/TCPRoute reattached (ntfy, forgejo web+SSH, immich, zigbee2mqtt, llm, portfolio, home-assistant, phela, kagent)
+- [ ] DNS records restored (external-dns policy: sync) and the public site reachable through the tunnel
+- [ ] kagent UI loads and its gRPC-Web API works (the original goal)
+- [ ] git over SSH works (EG TCP listener port shifting)
+- [ ] ntfy/forgejo logs show real client IPs (CTP xForwardedFor from the pod CIDR); if only the cloudflared pod IP (10.42.2.205) appears, add a CF Transform Rule
+- [ ] Cleanup commit: cilium `gatewayAPI.enabled: false`, PodMonitor for envoy, KRR right-sizing
+
+Rollback: `git revert` the activation + removal commits restores the Cilium gateways.

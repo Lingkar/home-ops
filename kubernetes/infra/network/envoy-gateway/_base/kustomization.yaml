@@ -5,11 +5,12 @@ resources:
   - btp.yaml
   - certificates.yaml
   - ctp.yaml
-  - envoy-external.yaml
-  - envoy-internal.yaml
   - envoyproxy.yaml
+  - external.yaml
   - gatewayclass.yaml
   - helmrelease.yaml
+  - httproute-301-http.yaml
+  - internal.yaml
   - source.yaml
 configMapGenerator:
   - name: values-envoy-gateway
