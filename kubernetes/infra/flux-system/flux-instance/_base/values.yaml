@@ -148,10 +148,10 @@ instance:
                     resources:
                       requests:
                         cpu: 20m
-                        memory: 256Mi
+                        memory: 512Mi
                       limits:
                         cpu: null
-                        memory: 256Mi
+                        memory: 512Mi
       - target:
           kind: Deployment
           name: source-watcher
