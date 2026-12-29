@@ -71,6 +71,10 @@ spec:
               value: INFO
             - name: NTFY_BEHIND_PROXY
               value: "true"
+            # Envoy appends the cloudflared pod IP to X-Forwarded-For; strip pod
+            # IPs so the Cloudflare-supplied client IP is the right-most remaining entry.
+            - name: NTFY_PROXY_TRUSTED_HOSTS
+              value: "10.42.0.0/16"
             - name: NTFY_AUTH_DEFAULT_ACCESS
               value: deny-all
             - name: NTFY_AUTH_FILE
