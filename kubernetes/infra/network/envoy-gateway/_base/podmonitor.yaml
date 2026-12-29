@@ -6,7 +6,6 @@ kind: PodMonitor
 metadata:
   name: envoy-proxy
 spec:
-  jobLabel: envoy-proxy
   podMetricsEndpoints:
     - port: metrics
       path: /stats/prometheus
