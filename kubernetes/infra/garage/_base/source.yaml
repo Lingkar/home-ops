@@ -9,6 +9,6 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 0.9.3
+    tag: 0.10.9
   # hardcoded: OCI image ref must stay Renovate/Flux-parseable (no ${SECRET_DOMAIN})
-  url: oci://harbor.buijnsters.com/library/garage
+  url: oci://git.deuxfleurs.fr/deuxfleurs/charts/garage
