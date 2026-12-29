@@ -153,7 +153,7 @@ Safe reductions applied in this repository:
 | loki-chunks-cache | 9,830Mi | 8,704Mi | max 7,451Mi |
 | phela | 1,024Mi | 832Mi | max 719Mi; CPU 300m → 64m (KRR 29m) |
 | crossplane/provider | 512/256Mi | 320/224Mi | max 258/171Mi |
-| llm/gufo | 65,536Mi | 16,384Mi | 4 h peak usage 12.43 GiB + 8 GiB cache cap; KRR working-set math alone would say ~6.5 GiB |
+| llm/gufo | 65,536Mi | 16Gi req / 20Gi limit | 12 GiB RAM cache + SSD disk cache (300K context); bursty allowlist split: working set ~14 GiB under the 16Gi request, 20Gi ceiling; previous 16Gi sizing was for the 8 GiB cache |
 
 Deferred because the user chose MySQL/Cilium-only increases:
 

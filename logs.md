@@ -132,12 +132,14 @@ Switched `llm` to the Gufo engine (PR `gufo-org/gufo#1614`, merged
 2026-12-04) serving `unsloth/Qwen4-35B-A3B-GGUF` revision
 `85a51187d937d87d799be9a10fa30732ee31432c`, quant `UD-Q4_K_XL` (2 shards) with
 `mmproj-BF16.gguf` for images. Context started at 262,144 on the shared
-128 GiB c-02 and was raised to 491,520 (480K) with 4 sessions kept on
-2026-12-28 (the model's 1M maximum stays deferred — see the context-raise
-section below); the RAM cache is capped
-at 8 GiB instead of Gufo's default auto (up to 32 GiB) to leave room for the
-rest of the node. Request bodies are raised to 32 MiB so image payloads are
-not rejected by Gufo's 8 MiB default.
+128 GiB c-02, was raised to 491,520 (480K) on 2026-12-28, and rebalanced
+down to 307,200 (300K) on 2026-12-29 with 4 sessions kept (the model's 1M
+maximum stays deferred — see the context sections below). The RAM cache is
+capped at 12 GiB instead of Gufo's default auto (up to 32 GiB), with a
+separate SSD checkpoint cache on the `gufo-cache` PVC (120 GiB cap, no
+max-age); pod memory is request 16 GiB / limit 20 GiB (allowlisted bursty
+split, see `scripts/resources-allowlist`). Request bodies are raised to
+32 MiB so image payloads are not rejected by Gufo's 8 MiB default.
 
 Speculative decoding switched from the built-in `blk.40` MTP head
 (`--speculative mtp`, no sidecar file) to DFlash2 on 2026-12-13:
@@ -231,6 +233,61 @@ stays 4).
       pod's c-02 nodeSelector; check the LINSTOR resource)
 - [ ] Remove old `llm-models` 40 GiB PVC in a separate cleanup once stable
 - [ ] Keep `llm-model-qwen38-flash-next-iq3-xxs` PVC until Qwen4 is stable
+
+### State pool rebalance 491,520 → 307,200 (2026-12-29)
+
+Root cause of the 2026-12-29 slowness: at `--context 491520` the shared
+demand-mapped KV pool was 10.3 GiB (`491,520 × 22,528 B/token` = one full
+context). Concurrent long prompts exhausted it: 52 `state_wait_end` events
+totalling 5,559 s (~74 % of 7,516 s total queue wait; max 386 s), queue p90
+62 s, TTFT p90 151 s. The 8 GiB RAM cache was also below the 11.4 GB needed
+for a 491,520 context (`ram_budget_below_context`; 151 `capture_refused`).
+
+`--context` 491,520 → 307,200, `--sessions` stays 4. Gufo's `FitSessions`
+at 307,200 gives `full_context_sessions=3` and a shared KV cap of ~17.72 GB
+(786,775 KV tokens, ~2.56 full 300K contexts), vs 11.07 GB at 491,520 and
+only ~10.56 GB at 409,600 (where `full_context_sessions` drops to 2).
+Per-session fixed state is ~3.04 GB at 307,200.
+
+`--cache-ram-bytes` 8 → 12 GiB (`12884901888`) covers a full 300K checkpoint
+(~7.1 GB) plus room for other checkpoints. Added the SSD checkpoint tier
+`--cache-disk /var/cache/gufo --cache-disk-bytes 128849018880` on a dedicated
+128 GiB `gufo-cache` PVC (`ssd-lvm-thin-1`, Velero-excluded); no
+`--cache-disk-max-age`, so checkpoints stay until the 120 GiB cap evicts.
+The 12 GiB RAM cache holds only ~1.7 full 300K histories, so disk retains
+the rest across RAM eviction and restarts; it is checkpoint cache only and
+does not increase active-KV concurrency.
+
+Pod memory is `requests 16Gi / limits 20Gi`, split via the bursty-workload
+allowlist entry in `scripts/resources-allowlist` (expected working set
+~14 GiB under the 16Gi request, 20Gi ceiling).
+
+Post-rollout checks:
+
+- [ ] Startup log: `sessions_share_state sessions=4 context=307200
+      full_context_sessions=3 shared_state_bytes≈17724476632`; no
+      `ram_budget_below_context`; `cache configured capacity_bytes=12884901888`;
+      `load_completed` no longer `disk_cache=off`
+- [ ] PVC `gufo-cache` Bound on c-02; request logs show `cache=disk` /
+      `cache_disk_hit` after RAM eviction or pod restart
+- [ ] 1–2 weeks: `gufo_shared_state_waits_total` flat,
+      `gufo_shared_state_charged_bytes / gufo_shared_state_bytes`, queue
+      p90/TTFT p90, `capture_refused`, working set vs 20 GiB, c-02 node requests
+- [ ] Prompts above 307,200 tokens no longer fit; keep client compaction below
+      ~300K
+
+Rollback: revert the commit (context 491520, RAM cache 8589934592, remove
+disk flags/mount and `gufo-cache` PVC, request/limit 16Gi both, remove the
+allowlist entry and new alerts).
+
+TODO (deferred):
+
+- [ ] 4 simultaneous full 300K contexts need 39.83 GB state vs 31.26 GB
+      available (short 8.57 GB): GTT ≥64 GiB minimum, 68 GiB with headroom
+      (`amdgpu.gttsize` 65536/69632; `ttm.pages_limit` 16777216/17825792) and
+      kubelet `systemReserved.memory` 52 → 60/64 GiB; c-02 request headroom is
+      tight (current requests ~61.4 GiB vs ~63.5/~59.5 GiB allocatable); needs
+      installer/schematic rebuild + c-02 reboot (`docs/c02-shutdown.md`).
 
 Gufo has no native auth and ignores API keys; `gufo-auth` (Caddy) enforces
 `Authorization: Bearer <llm-api-key/API_KEY>` and proxies to `gufo:8080`. The

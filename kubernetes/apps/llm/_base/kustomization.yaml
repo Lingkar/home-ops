@@ -3,6 +3,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - pvc-model-qwen4-35b-a3b-gufo.yaml
+  - pvc-gufo-cache.yaml
   - deployment.yaml
   - service.yaml
   - auth-proxy.yaml

@@ -28,3 +28,13 @@ kubernetes/infra/ate-system/substrate-atelet/_base/values.yaml
 # 2Gi, runner 128Mi/512Mi, plugin 64Mi/256Mi, service containers 256Mi/1Gi.
 # Re-measure with KRR after ~10d of usage and pin measured numbers here.
 kubernetes/apps/forgejo/_base/values-runner.yaml
+
+# gufo: long-context inference engine with an elastic host-RAM prefix cache.
+# Under the 8 GiB cache cap the working set peaked ~9.6 GiB (raw cgroup usage
+# pinned at the 16Gi limit because of reclaimable page cache). Raising
+# --cache-ram-bytes to 12 GiB (covers a full 300K context, ~7.1 GB, plus
+# checkpoint room) puts the expected working set around ~14 GiB -> request
+# 16Gi (node c-02 requests are already at 86 % of allocatable); limit 20Gi
+# for cache/spike headroom. See logs.md
+# "State pool rebalance 491,520 -> 307,200".
+kubernetes/apps/llm/_base/deployment.yaml
