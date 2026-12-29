@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - btp.yaml
   - certificates.yaml
+  - ctp.yaml
   - envoy-external.yaml
   - envoy-internal.yaml
   - envoyproxy.yaml

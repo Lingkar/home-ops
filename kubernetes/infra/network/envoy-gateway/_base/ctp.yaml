@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/gateway.envoyproxy.io/clienttrafficpolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: envoy
+spec:
+  # cloudflared connects from a pod IP; its XFF carries the real visitor
+  # IP (set by the CF edge). XFF from LAN clients is not trusted.
+  clientIPDetection:
+    xForwardedFor:
+      trustedCIDRs:
+        - "10.42.0.0/16"
+  targetSelectors:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
