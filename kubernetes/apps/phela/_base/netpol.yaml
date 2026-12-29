@@ -9,7 +9,13 @@ spec:
     matchLabels:
       k8s:app.kubernetes.io/name: phela
   ingress:
-    - fromEntities:
+    # EG proxies are ordinary pods; `ingress` entity kept for Cilium rollback.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            k8s:app.kubernetes.io/name: envoy
+            k8s:app.kubernetes.io/component: proxy
+      fromEntities:
         - ingress
       toPorts:
         - ports:
