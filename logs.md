@@ -474,7 +474,9 @@ Post-cutover checklist:
 - [x] DNS records restored (external-dns policy: sync) and the public site reachable through the tunnel
 - [x] kagent UI loads and its gRPC-Web API works (the original goal)
 - [x] git over SSH works (EG TCP listener port shifting)
-- [ ] ntfy/forgejo logs show real client IPs (CTP xForwardedFor from the pod CIDR); if only the cloudflared pod IP (10.42.2.205) appears, add a CF Transform Rule
+- [x] ClientTrafficPolicy trusts pod-originated XFF (10.42.0.0/16: cloudflared, netbird)
+- [x] ntfy behind-proxy: true — visitor identity/rate limiting now XFF-based (ntfy has no INFO access logs)
+- [ ] verify the forwarded visitor IP is the real client (vs cloudflared pod IP) and check forgejo proxy trust
 - [x] Cleanup commit: cilium `gatewayAPI.enabled: false`, PodMonitor for envoy, legacy `fromEntities: ingress` dropped (KRR right-sizing deferred)
 
 Rollback: `git revert` the activation + removal commits restores the Cilium gateways.
