@@ -49,6 +49,11 @@ kind: Keycloak
 metadata:
   name: kc-infra
 spec:
+  bootstrapAdmin:
+    service:
+      secret: kc-infra-admin
+    user:
+      secret: kc-infra-admin-user
   instances: 1
   db:
     vendor: postgres
