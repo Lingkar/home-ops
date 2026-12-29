@@ -10,12 +10,17 @@ spec:
       k8s:app.kubernetes.io/name: home-assistant
   ingress:
     # EG proxies are ordinary pods; `ingress` entity kept for Cilium rollback.
+    # Separate rules: Cilium rejects fromEndpoints + fromEntities combined
+    # ("combining FromEndpoints and FromEntities is not supported yet").
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
             k8s:app.kubernetes.io/name: envoy
             k8s:app.kubernetes.io/component: proxy
-      fromEntities:
+      toPorts:
+        - ports:
+            - port: "8123"
+    - fromEntities:
         - ingress
       toPorts:
         - ports:

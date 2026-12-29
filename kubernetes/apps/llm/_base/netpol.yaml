@@ -12,12 +12,18 @@ spec:
     # From the Envoy Gateway proxies in the network namespace (internal
     # Gateway via the llm.${SECRET_DOMAIN} HTTPRoute; also covers kagent
     # through it). `ingress` entity kept for Cilium rollback.
+    # Separate rules: Cilium rejects fromEndpoints + fromEntities combined
+    # ("combining FromEndpoints and FromEntities is not supported yet").
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
             k8s:app.kubernetes.io/name: envoy
             k8s:app.kubernetes.io/component: proxy
-      fromEntities:
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEntities:
         - ingress
       toPorts:
         - ports:
