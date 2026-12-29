@@ -1,5 +1,3 @@
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
 resources:
-  - external.yaml
   - httproute-301-http.yaml
-  - internal.yaml
