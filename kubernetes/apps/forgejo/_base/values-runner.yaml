@@ -1,0 +1,86 @@
+# Forgejo Actions runner: forgejo-runner + runner-k8s-plugin, jobs run as k8s pods.
+# Chart: oci://git.erwanleboucher.dev/eleboucher/charts/forgejo-runner, see docs/forgejo.md.
+fullnameOverride: forgejo-runner
+
+forgejo:
+  url: http://forgejo-http:3000
+  existingSecret: forgejo-runner-secret
+
+image:
+  # renovate: datasource=docker depName=data.forgejo.org/forgejo/runner
+  repository: data.forgejo.org/forgejo/runner
+  # Chart's tested default; the plugin image tag follows the chart version.
+  tag: "13.2.2"
+
+nodeSelector:
+  kubernetes.io/arch: amd64
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+plugin:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+runnerConfig: |
+  cache:
+    enabled: true
+    dir: /data/cache
+    port: 8088
+    proxy_port: 8089
+  container:
+    docker_host: "-"
+    workdir_parent: shared/workdir
+  host:
+    workdir_parent: /data/act
+  log:
+    level: info
+  plugins:
+    k8s:
+      address: "unix:///plugin/forgejo-runner-k8s.sock"
+      options:
+        namespace: forgejo
+        poll_timeout: 10m
+        resources: |
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            memory: 1Gi
+  runner:
+    capacity: 1
+    labels:
+      - ubuntu-latest:k8s:///config/podspec-ubuntu.yaml
+      - default:k8s:///config/podspec-ubuntu.yaml
+    timeout: 3h
+    shutdown_timeout: 3m
+
+podSpecs:
+  podspec-ubuntu.yaml: |
+    containers:
+      - name: main
+        # Digest-pinned; Renovate can't see inside podSpecs, so re-pin manually
+        # (procedure in docs/forgejo.md).
+        image: docker.io/catthehacker/ubuntu:runner-24.04@sha256:a6d34b777791e327faca546cb1a14d41f33ad5200b599d7a72356221edbb62ff
+        imagePullPolicy: IfNotPresent
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            memory: 2Gi
+    # The image runs as non-root user runner (uid/gid 1001, NOPASSWD sudo);
+    # fsGroup makes the plugin's shared emptyDir writable for it.
+    securityContext:
+      fsGroup: 1001
+    nodeSelector:
+      kubernetes.io/arch: amd64
+    restartPolicy: Never

@@ -19,3 +19,12 @@ kubernetes/apps/immich/_base/values.yaml
 # (2026-12-28, first worker scheduled there). See fix(atelet): bursty memory
 # shape for gVisor release extraction.
 kubernetes/infra/ate-system/substrate-atelet/_base/values.yaml
+
+# forgejo-runner + job pods (Forgejo Actions): job pods execute arbitrary
+# workflow code (lint/build/test), so memory use is unpredictable by design;
+# runner/plugin stream job output over gRPC. New workload, no 240h history
+# yet - provisional split from upstream-reported idle figures (runner 10-21Mi,
+# plugin 9-15Mi) and the chart's example sizing: jobs request 512Mi / limit
+# 2Gi, runner 128Mi/512Mi, plugin 64Mi/256Mi, service containers 256Mi/1Gi.
+# Re-measure with KRR after ~10d of usage and pin measured numbers here.
+kubernetes/apps/forgejo/_base/values-runner.yaml

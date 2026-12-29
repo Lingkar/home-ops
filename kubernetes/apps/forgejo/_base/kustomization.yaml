@@ -2,10 +2,13 @@
 resources:
   - database.yaml
   - forgejo-admin.sops.yaml
+  - forgejo-runner-secret.sops.yaml
   - helmrelease.yaml
+  - helmrelease-runner.yaml
   - httproute.yaml
   - pvc.yaml
   - source.yaml
+  - source-runner.yaml
   - tcproute.yaml
 configMapGenerator:
   - name: values-forgejo
@@ -14,5 +17,9 @@ configMapGenerator:
       - values.yaml=values.yaml
     literals:
       - env-values.yaml=''
+  - name: values-forgejo-runner
+    behavior: create
+    files:
+      - values.yaml=values-runner.yaml
 configurations:
   - ../../utils/helm/kustomizeconfig.yaml

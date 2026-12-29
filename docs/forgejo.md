@@ -14,6 +14,7 @@ web UI at `https://git.buijnsters.com`, git over SSH at
 | Data | PVC `forgejo-data`, `20Gi` `ssd-lvm-thin-2` | repos, LFS, attachments, `app.ini`, SSH host keys |
 | Web route | HTTPRoute `forgejo` | `internal` Gateway, port 3000 behind TLS |
 | SSH route | TCPRoute `forgejo-ssh` | `internal` Gateway listener `ssh` (TCP :22) -> service `forgejo-ssh` :22 -> container :2222 |
+| Actions runner | `helmrelease-runner.yaml` + `values-runner.yaml` | forgejo-runner + runner-k8s-plugin; jobs run as k8s pods (see below) |
 
 The gateway TCP listener lives in `kubernetes/infra/network/cilium-gateway/_base/internal.yaml`.
 TCPRoute is only served as `gateway.networking.k8s.io/v1`, so the chart's own
@@ -48,6 +49,50 @@ kubectl -n forgejo rollout restart deploy/forgejo
 
 Registration is disabled (`service.DISABLE_REGISTRATION=true`) and anonymous users
 cannot see anything (`REQUIRE_SIGNIN_VIEW=true`).
+
+## Forgejo Actions
+
+`[actions] ENABLED=true`, executed by the `forgejo-runner` HelmRelease (chart
+`oci://git.erwanleboucher.dev/eleboucher/charts/forgejo-runner` 13.3.1, source
+`source-runner.yaml`). The runner daemon connects to `forgejo-http:3000`; the
+`runner-k8s-plugin` native sidecar turns every job into a Kubernetes pod in this
+namespace — no Docker daemon is involved. (DinD was rejected deliberately: on
+Talos its dockerd escapes the pod cgroup, so memory pressure makes the OOM
+controller kill Cilium instead of the job; see
+https://simonshine.dk/articles/evaluating-the-kubernetes-native-forgejo-ci-runners/ .)
+
+| Piece | Location | Notes |
+| --- | --- | --- |
+| Registration | `forgejo-runner-secret.sops.yaml` | `uuid` + `token`; the chart mounts the secret and passes both to the daemon |
+| Values | `values-runner.yaml` | runner image `data.forgejo.org/forgejo/runner:13.2.2` (chart default), plugin image = chart appVersion; capacity 1 |
+| Job pods | created by the plugin | label `app.kubernetes.io/managed-by=forgejo-runner`; podspec `podspec-ubuntu.yaml` serves labels `ubuntu-latest`/`default`: catthehacker/ubuntu:runner-24.04, non-root `runner` user (NOPASSWD sudo), digest-pinned, fsGroup 1001, amd64, 250m/512Mi with a 2Gi ceiling |
+
+The job image is pinned by tag+digest; Renovate cannot see inside `podSpecs`,
+so bump it manually: look up the current index digest
+(`https://hub.docker.com/v2/repositories/catthehacker/ubuntu/tags/runner-24.04/`
+or `docker buildx imagetools inspect <image>`), then update `values-runner.yaml`.
+
+Registration was done once, offline and idempotently (rotate = re-run with the
+same first 16 secret chars + a new last 24, update the SOPS secret, restart the
+deployment):
+
+```sh
+kubectl -n forgejo exec -it deploy/forgejo -c forgejo -- forgejo forgejo-cli actions generate-secret
+kubectl -n forgejo exec -it deploy/forgejo -c forgejo -- forgejo forgejo-cli actions register \
+  --name forgejo-runner --secret <40-hex>   # prints the uuid
+```
+
+Workflows live in `.forgejo/workflows/` and pick the runner via
+`runs-on: ubuntu-latest` (or `default`). Config changes do **not** roll the pod
+(no stakater/reloader; the daemon keeps its in-memory config): after changing
+`values-runner.yaml`, run `kubectl -n forgejo rollout restart deploy/forgejo-runner`.
+
+Troubleshooting:
+
+- Runner offline at `/admin/actions/runners` → `kubectl -n forgejo logs deploy/forgejo-runner -c runner`
+  (plugin: `-c k8s-plugin`); `failed to fetch task` on DNS hiccups is harmless, it retries.
+- Job stuck at "asks for runner" → `runs-on` label not in `runner.labels`.
+- `Websocket Ping failed ...` at the end of a healthy job is normal plugin teardown noise.
 
 ## Common commands
 
@@ -84,8 +129,6 @@ Postgres, for instance. The Deployment uses `Recreate`, so expect a short outage
 
 ## Deliberately not enabled yet
 
-- **Actions**: `[actions] ENABLED=false`. Enabling it needs a runner (`act_runner`
-  Deployment + registration token secret) before any workflow can run.
 - **OIDC**: local accounts only; add a `gitea.oauth` source against
   `keycloak.buijnsters.com` when the Keycloak client is created.
 - **S3 storage**: LFS/attachments stay on the PVC; moving them to Garage would need
