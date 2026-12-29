@@ -56,6 +56,9 @@ gitea:
       SSH_LISTEN_PORT: 2222 # rootless image default; forgejo-ssh service maps 22 -> 2222
       START_SSH_SERVER: true
       LFS_START_SERVER: true
+      # Envoy appends the client IP to X-Forwarded-For; the default
+      # REVERSE_PROXY_LIMIT=1 picks that right-most entry.
+      REVERSE_PROXY_TRUSTED_PROXIES: "10.42.0.0/16"
     database:
       DB_TYPE: postgres
       HOST: cnpg-forgejo-rw
