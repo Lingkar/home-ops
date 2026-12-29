@@ -85,7 +85,7 @@
 - [x] Set-up own git https://code.forgejo.org/forgejo-helm/forgejo-helm
       Forgejo 15.0.12, namespace `forgejo`, on git.buijnsters.com (internal gateway),
       git over SSH via TCPRoute on the gateway's port 22 listener. Runbook: docs/forgejo.md
-    - [ ] Enable Actions and deploy an act_runner (currently `ENABLED=false`)
+    - [ ] Enable Actions and deploy an act_runner (currently `ENABLED=false`), provide feedback via: https://code.forgejo.org/forgejo/runner/issues/1773
     - [ ] OIDC login through keycloak.buijnsters.com
     - [ ] LFS/attachments to Garage S3 instead of the PVC
     - [ ] Mirror home-ops here and wire up Renovate/Forgejo Actions
