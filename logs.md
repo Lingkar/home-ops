@@ -465,15 +465,16 @@ Kustomization — the chart's `crds.enabled` stays false because wiremind
 owns the Gateway API CRDs), ClientTrafficPolicy for real client IPs
 (`b4e42444`), GitRepository ignore string fix (`04c9552e`),
 source-controller 512Mi (`51732395`), remove Cilium gateways
-(`2b4fbe51`), activate Envoy Gateway as internal/external (this commit).
+(`2b4fbe51`), activate Envoy Gateway as internal/external (`dca32aab`),
+netpol fixes for the Envoy Gateway proxies (`1d050858`, `a21c1c52`).
 
 Post-cutover checklist:
-- [ ] Gateways `internal`/`external` Programmed on 192.168.69.7/.8 (lbipam pins)
-- [ ] All HTTPRoutes/TCPRoute reattached (ntfy, forgejo web+SSH, immich, zigbee2mqtt, llm, portfolio, home-assistant, phela, kagent)
-- [ ] DNS records restored (external-dns policy: sync) and the public site reachable through the tunnel
-- [ ] kagent UI loads and its gRPC-Web API works (the original goal)
-- [ ] git over SSH works (EG TCP listener port shifting)
+- [x] Gateways `internal`/`external` Programmed on 192.168.69.7/.8 (lbipam pins)
+- [x] All HTTPRoutes/TCPRoute reattached (ntfy, forgejo web+SSH, immich, zigbee2mqtt, llm, portfolio, home-assistant, phela, kagent)
+- [x] DNS records restored (external-dns policy: sync) and the public site reachable through the tunnel
+- [x] kagent UI loads and its gRPC-Web API works (the original goal)
+- [x] git over SSH works (EG TCP listener port shifting)
 - [ ] ntfy/forgejo logs show real client IPs (CTP xForwardedFor from the pod CIDR); if only the cloudflared pod IP (10.42.2.205) appears, add a CF Transform Rule
-- [ ] Cleanup commit: cilium `gatewayAPI.enabled: false`, PodMonitor for envoy, KRR right-sizing
+- [x] Cleanup commit: cilium `gatewayAPI.enabled: false`, PodMonitor for envoy, legacy `fromEntities: ingress` dropped (KRR right-sizing deferred)
 
 Rollback: `git revert` the activation + removal commits restores the Cilium gateways.
