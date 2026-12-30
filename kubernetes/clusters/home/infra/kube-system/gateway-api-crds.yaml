@@ -22,4 +22,7 @@ spec:
     namespace: flux-system
   targetNamespace: kube-system
   timeout: 5m
-  wait: false
+  # wait gates this Kustomization on the nested gateway-api-crds-apply KS, so
+  # anything depending on this one (e.g. envoy-gateway) only proceeds once the
+  # Gateway API CRDs exist.
+  wait: true

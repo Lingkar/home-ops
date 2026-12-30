@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: gateway-api-crds-apply
+spec:
+  interval: 1h
+  # Official kubernetes-sigs CRDs, experimental channel (parity with the
+  # wiremind chart: standard + x-k8s.io + the safe-upgrades VAP).
+  path: config/crd/experimental
+  # Deleting the wiremind HelmRelease uninstalls its release, and Helm would
+  # then delete everything it owns: the CRDs — cascading into every Gateway
+  # and Route — and the safe-upgrades VAP. The keep patches protect them for
+  # the handover; afterwards this Kustomization owns them.
+  patches:
+    - patch: |
+        - op: add
+          path: /metadata/annotations/helm.sh~1resource-policy
+          value: "keep"
+      target:
+        kind: CustomResourceDefinition
+    - patch: |
+        - op: add
+          path: /metadata/annotations/helm.sh~1resource-policy
+          value: "keep"
+      target:
+        kind: ValidatingAdmissionPolicy
+    - patch: |
+        - op: add
+          path: /metadata/annotations/helm.sh~1resource-policy
+          value: "keep"
+      target:
+        kind: ValidatingAdmissionPolicyBinding
+  # Never prune or delete these: dropping a CRD would tear down every Gateway
+  # it serves, even if this Kustomization itself goes away.
+  prune: false
+  deletionPolicy: Orphan
+  retryInterval: 1m
+  sourceRef:
+    kind: GitRepository
+    name: gateway-api-crds
+  timeout: 5m
+  wait: true
