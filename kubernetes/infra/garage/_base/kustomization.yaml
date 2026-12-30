@@ -2,6 +2,7 @@
 resources:
   - dashboard.yaml
   - helmrelease.yaml
+  - httproute.yaml
   - source.yaml
 configMapGenerator:
   - name: garage-values
