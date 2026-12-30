@@ -24,6 +24,7 @@ env:
 
 includes:
   bootstrap: .taskfiles/bootstrap
+  keycloak: .taskfiles/keycloak
   talos: .taskfiles/talos
 
 tasks:

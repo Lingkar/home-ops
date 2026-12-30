@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+
+tasks:
+  plan:
+    desc: OpenTofu plan for the Keycloak realm (read-only; wires creds + init + plan)
+    preconditions:
+      - test -f {{.KUBECONFIG}}
+      - which tofu kubectl
+    cmd: bash {{.ROOT_DIR}}/scripts/keycloak-tofu.sh plan
+
+  apply:
+    desc: OpenTofu apply for the Keycloak realm (MUTATES live Keycloak; init + apply)
+    preconditions:
+      - test -f {{.KUBECONFIG}}
+      - which tofu kubectl
+    cmd: bash {{.ROOT_DIR}}/scripts/keycloak-tofu.sh apply
