@@ -7,7 +7,7 @@ spec:
   instances: 1
   priorityClassName: platform-low
   storage:
-    size: 1Gi
+    size: 4Gi
     storageClass: ssd-lvm-thin-2
   resources:
     requests:
