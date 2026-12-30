@@ -82,14 +82,14 @@
       "enabled": false
     },
     {
-      "description": "Gateway API CRDs are bounded by the Cilium version (1.20 -> Gateway API 1.6.x)",
+      "description": "Gateway API CRDs are bounded by the Envoy Gateway version (1.10 -> Gateway API 1.6.x compiled in)",
       "matchFileNames": [
         "kubernetes/infra/kube-system/gateway-api-crds/_base/source.yaml"
       ],
       "allowedVersions": "<1.7.0",
       "automerge": false,
       "prBodyNotes": [
-        "Cilium 1.20 supports Gateway API 1.6.x. Bump `kubernetes/infra/kube-system/cilium/_base/source.yaml` first, then lift this ceiling."
+        "Envoy Gateway 1.10 is compiled and tested against Gateway API v1.6.1 (https://gateway.envoyproxy.io/news/releases/matrix/). Bump together with an Envoy Gateway release compiled against 1.7.x, then lift this ceiling."
       ]
     },
     // Update policies

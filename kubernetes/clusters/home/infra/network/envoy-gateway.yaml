@@ -16,6 +16,8 @@ spec:
     - name: cert-manager
     - name: envoy-gateway-crds
       namespace: flux-system
+    - name: gateway-api-crds
+      namespace: flux-system
   interval: 1h
   path: ./network/envoy-gateway/_base
   components:

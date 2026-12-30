@@ -96,7 +96,7 @@
 - [?] Set-up valkey operator
 - [ ] Enable hubble exporting of network traffic to be able visualized in monitoring tools
 - [ ] Adding netpol for prometheus target scraping (flux-operator triggers alert atm for being down due to this)
-- [ ] Switch from ghcr.io/wiremind/wiremind-helm-charts/gateway-api-crds to official gateway-api-crd (if possible)
+- [x] Switch from ghcr.io/wiremind/wiremind-helm-charts/gateway-api-crds to official gateway-api-crd (if possible)
 - [ ] Fix ETCD grafana dashboard
 - [/] Set-up netbird
     - [x] tmp set-up with direct deployment
@@ -540,3 +540,30 @@ Post-cutover checklist:
 - [x] Cleanup commit: cilium `gatewayAPI.enabled: false`, PodMonitor for envoy, legacy `fromEntities: ingress` dropped (KRR right-sizing deferred)
 
 Rollback: `git revert` the activation + removal commits restores the Cilium gateways.
+
+## Gateway API CRDs: wiremind -> official kubernetes-sigs (2026-12-30)
+
+With Cilium's Gateway API controller off, Envoy Gateway is the sole
+consumer, so the third-party wiremind chart that delivered the
+`gateway.networking.k8s.io` CRDs lost its reason to exist (old TODO).
+Replaced by a GitRepository (`kubernetes-sigs/gateway-api` v1.6.2) +
+wait-gated Orphan Kustomization applying `config/crd/experimental` — the
+same channel/content wiremind shipped (standard + x-k8s.io + the
+safe-upgrades VAP), mirroring the `envoy-gateway-crds` pattern. EG 1.10
+is compiled against Gateway API 1.6.1 (compatibility matrix); cluster
+k8s 1.37.4 is inside the tested 1.34-1.37 range.
+
+Zero-downtime handover in two commits: `dd0412a0` applied the official
+CRDs alongside wiremind, then the wiremind chart + HelmRelease were
+deleted. The apply Kustomization first adds
+`helm.sh/resource-policy: keep` to everything the wiremind release owns
+(13 CRDs + VAP + Binding) — verified a no-op: CRD UIDs/creationTimestamps
+unchanged, Envoy pods untouched — so the uninstall triggered by removing
+the HelmRelease skips them instead of cascading into every Gateway and
+Route. The Renovate ceiling `<1.7.0` stays, re-based from Cilium to the
+EG compatibility matrix.
+
+Post-migration checklist:
+- [ ] wiremind HelmRelease/OCIRepository gone; no `sh.helm.release.v1.gateway-api-crds.*` secrets in kube-system
+- [ ] CRD UIDs/creationTimestamps unchanged vs pre-removal baseline (uninstall skipped the keep resources)
+- [ ] Envoy pods untouched; ntfy + forgejo routes serving
