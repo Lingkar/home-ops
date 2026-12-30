@@ -578,5 +578,5 @@ Post-migration checklist:
 - [x] CRDs recreated by the apply KS from the official source (v1.6.2, experimental channel)
 - [x] Gateways internal/external Programmed; Envoy data plane back (fresh pods, 0 restarts)
 - [x] KS-managed + Flagger routes serving (ntfy, forgejo, portfolio/jan-site, kagent-ui, grafana, immich — all 200)
-- [ ] scroop prowlarr/radarr/sonarr routes (chart-rendered, home-ops-private): Helm won't re-apply deleted resources — pending those releases' next upgrade (Renovate already re-applied the other scroop releases at 15:04Z)
+- [x] scroop prowlarr/radarr/sonarr routes restored via forced re-apply (`flux reconcile hr --force`): Helm does not re-apply resources deleted outside an upgrade — 26/26 HTTPRoutes back, sonarr probe 302
 - [ ] portfolio Flagger canary `Failed` (outage side effect; jan-site stable serving 100%) — needs retry or rollback
