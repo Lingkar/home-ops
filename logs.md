@@ -553,17 +553,30 @@ safe-upgrades VAP), mirroring the `envoy-gateway-crds` pattern. EG 1.10
 is compiled against Gateway API 1.6.1 (compatibility matrix); cluster
 k8s 1.37.4 is inside the tested 1.34-1.37 range.
 
-Zero-downtime handover in two commits: `dd0412a0` applied the official
-CRDs alongside wiremind, then the wiremind chart + HelmRelease were
-deleted. The apply Kustomization first adds
-`helm.sh/resource-policy: keep` to everything the wiremind release owns
-(13 CRDs + VAP + Binding) — verified a no-op: CRD UIDs/creationTimestamps
-unchanged, Envoy pods untouched — so the uninstall triggered by removing
-the HelmRelease skips them instead of cascading into every Gateway and
-Route. The Renovate ceiling `<1.7.0` stays, re-based from Cilium to the
-EG compatibility matrix.
+Two commits: `dd0412a0` applied the official CRDs alongside wiremind
+(phase 1 verified a no-op: CRD UIDs/timestamps unchanged, keep
+annotations on all 13 CRDs + VAP + Binding), then the wiremind chart +
+HelmRelease were deleted. The Renovate ceiling `<1.7.0` stays, re-based
+from Cilium to the EG compatibility matrix.
+
+Incident — the handover was not zero-downtime. `helm uninstall` reads
+`helm.sh/resource-policy` from the release's stored manifest, not the
+live objects (helm/helm#8132, #10890; fixed for Helm 4.4.0 in #32769,
+no v3 backport), so the post-install keep annotations were ignored:
+the ~14:36Z uninstall deleted all 13 CRDs + VAP + Binding, cascading
+into every Gateway/Route CR and the Envoy data plane — full outage
+until the apply Kustomization recreated the CRDs at ~14:46Z and the
+trees re-converged (~15:05Z). Lesson: a live-object keep cannot
+protect a Helm uninstall; the annotation must sit in the chart's
+manifest before the release goes away (impossible here — wiremind's
+chart is read-only), or the release storage must be removed first.
+End state is safe: the CRDs are KS-owned now (prune:false + Orphan),
+immune to both Helm uninstalls and KS pruning.
 
 Post-migration checklist:
-- [ ] wiremind HelmRelease/OCIRepository gone; no `sh.helm.release.v1.gateway-api-crds.*` secrets in kube-system
-- [ ] CRD UIDs/creationTimestamps unchanged vs pre-removal baseline (uninstall skipped the keep resources)
-- [ ] Envoy pods untouched; ntfy + forgejo routes serving
+- [x] wiremind HelmRelease/OCIRepository gone; no `sh.helm.release.v1.gateway-api-crds.*` secrets in kube-system
+- [x] CRDs recreated by the apply KS from the official source (v1.6.2, experimental channel)
+- [x] Gateways internal/external Programmed; Envoy data plane back (fresh pods, 0 restarts)
+- [x] KS-managed + Flagger routes serving (ntfy, forgejo, portfolio/jan-site, kagent-ui, grafana, immich — all 200)
+- [ ] scroop prowlarr/radarr/sonarr routes (chart-rendered, home-ops-private): Helm won't re-apply deleted resources — pending those releases' next upgrade (Renovate already re-applied the other scroop releases at 15:04Z)
+- [ ] portfolio Flagger canary `Failed` (outage side effect; jan-site stable serving 100%) — needs retry or rollback
