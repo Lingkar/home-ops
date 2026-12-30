@@ -523,7 +523,10 @@ owns the Gateway API CRDs), ClientTrafficPolicy for real client IPs
 (`b4e42444`), GitRepository ignore string fix (`04c9552e`),
 source-controller 512Mi (`51732395`), remove Cilium gateways
 (`2b4fbe51`), activate Envoy Gateway as internal/external (`dca32aab`),
-netpol fixes for the Envoy Gateway proxies (`1d050858`, `a21c1c52`).
+netpol fixes for the Envoy Gateway proxies (`1d050858`, `a21c1c52`),
+trusted-proxy follow-ups for real visitor IPs (`7f405f37` ntfy,
+`7ee82bc8` forgejo — the first forgejo attempt `94190657` put the key in
+`[server]`, but Forgejo reads `REVERSE_PROXY_*` from `[security]`).
 
 Post-cutover checklist:
 - [x] Gateways `internal`/`external` Programmed on 192.168.69.7/.8 (lbipam pins)
@@ -533,7 +536,7 @@ Post-cutover checklist:
 - [x] git over SSH works (EG TCP listener port shifting)
 - [x] ClientTrafficPolicy trusts pod-originated XFF (10.42.0.0/16: cloudflared, netbird)
 - [x] ntfy behind-proxy: true — visitor identity/rate limiting now XFF-based (ntfy has no INFO access logs)
-- [ ] verify the forwarded visitor IP is the real client (vs cloudflared pod IP) and check forgejo proxy trust
+- [x] Real visitor IP behind Envoy: ntfy `NTFY_PROXY_TRUSTED_HOSTS=10.42.0.0/16` strips the Envoy-appended cloudflared pod hop (3 distinct XFF probes -> `visitors` 0->3); forgejo `REVERSE_PROXY_TRUSTED_PROXIES=10.42.0.0/16` under `[security]` (Forgejo reads it there, not `[server]`; limit stays 1) — probes now log the client IP, not the Envoy pod. Both trust the whole pod CIDR; full cluster netpols to follow.
 - [x] Cleanup commit: cilium `gatewayAPI.enabled: false`, PodMonitor for envoy, legacy `fromEntities: ingress` dropped (KRR right-sizing deferred)
 
 Rollback: `git revert` the activation + removal commits restores the Cilium gateways.
