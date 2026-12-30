@@ -2,9 +2,10 @@
 
 OpenTofu owns what the Keycloak operator's CRDs cannot declare yet: the `infra`
 realm, its `admin`/`dev` groups, the `groups` client scope + group-membership
-mapper, and the realm default-scope assignment. **OIDC clients** (harbor,
-forgejo, …) are owned by Flux `KeycloakOIDCClient` CRs — never manage them here.
-One owner per object.
+mapper, the `llm-gateway` audience scope + mapper (agentgateway), and the realm
+default/optional-scope assignment. **OIDC clients** (harbor, forgejo, …) are
+owned by Flux `KeycloakOIDCClient` CRs — never manage them here. One owner per
+object.
 
 This module is **not** Flux-managed. Run it manually from a workstation.
 
