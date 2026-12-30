@@ -1,0 +1,10 @@
+# OpenTofu working files. State lives in the Garage S3 backend (see versions.tf),
+# never locally. .terraform.lock.hcl IS committed (provider version pinning).
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+.terraform.tfstate.lock.info
+override.tf
+override.tf.json
