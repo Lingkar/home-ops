@@ -2,6 +2,7 @@
 resources:
   - database.yaml
   - forgejo-admin.sops.yaml
+  - forgejo-oidc.sops.yaml
   - forgejo-runner-secret.sops.yaml
   - helmrelease.yaml
   - helmrelease-runner.yaml

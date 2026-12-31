@@ -36,6 +36,19 @@ gitea:
     # keepUpdated: the SOPS secret is the source of truth; a password changed in the
     # UI is overwritten on the next pod restart. See docs/forgejo.md.
     passwordMode: keepUpdated
+  # OIDC login via Keycloak (realm infra). The chart's configure-gitea init
+  # container runs `admin auth add-oauth`/`update-oauth` on every start (it
+  # can update/disable a source, never delete it). Credentials come from the
+  # SOPS secret forgejo-oidc-credentials — a handoff copy of the client
+  # secret tofu generates (source of truth: tofu/keycloak; rotation steps in
+  # docs/keycloak.md). The redirect URI registered in Keycloak is
+  # https://git.${SECRET_DOMAIN}/user/oauth2/keycloak/callback — the auth
+  # source name "keycloak" determines that path. See docs/keycloak.md.
+  oauth:
+    - name: keycloak
+      provider: openidConnect
+      existingSecret: forgejo-oidc-credentials
+      autoDiscoverUrl: https://keycloak.${SECRET_DOMAIN}/realms/infra/.well-known/openid-configuration
   additionalConfigFromEnvs:
     # DB password comes from the CNPG-managed secret, never from values.yaml
     - name: FORGEJO__DATABASE__PASSWD

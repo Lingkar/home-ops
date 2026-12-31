@@ -127,10 +127,18 @@ Postgres, for instance. The Deployment uses `Recreate`, so expect a short outage
 - `app.ini` and `SECRET_KEY`/`INTERNAL_TOKEN` also live on the PVC. A PVC restore from a
   different point in time than the database will invalidate sessions but not data.
 
+## OIDC login (Keycloak)
+
+Login via Keycloak (realm `infra`) through the chart's `gitea.oauth` source
+`keycloak` in `values.yaml`. The client is managed by OpenTofu
+(`tofu/keycloak/clients.tf`); the chart reads the generated secret from
+`forgejo-oidc.sops.yaml` (handoff copy — rotation: `docs/keycloak.md`). The
+init container runs `admin auth add-oauth` on every start; first OIDC login
+auto-provisions the account (`oauth2_client.ENABLE_AUTO_REGISTRATION`), while
+local registration stays disabled — Keycloak is the gate.
+
 ## Deliberately not enabled yet
 
-- **OIDC**: local accounts only; add a `gitea.oauth` source against
-  `keycloak.buijnsters.com` when the Keycloak client is created.
 - **S3 storage**: LFS/attachments stay on the PVC; moving them to Garage would need
   `[storage.*]` config plus a Garage bucket key in SOPS.
 - **Netpol**: commented out repo-wide; when it lands, allow ingress from `network`

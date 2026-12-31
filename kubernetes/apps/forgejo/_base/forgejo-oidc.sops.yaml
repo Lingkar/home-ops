@@ -1,0 +1,33 @@
+# Client credentials for the Forgejo OIDC login (chart gitea.oauth
+# existingSecret; keys "key" = client id, "secret" = client secret).
+# Source of truth is OpenTofu (tofu/keycloak, module forgejo_client) — this
+# is the handoff copy for the chart. After every rotation:
+#   bash scripts/keycloak-tofu.sh output -raw forgejo_client_secret
+#   mise exec -- sops kubernetes/apps/forgejo/_base/forgejo-oidc.sops.yaml
+# and commit. The placeholder secret below keeps OIDC login broken until the
+# real value lands (docs/keycloak.md).
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/refs/heads/master/master-standalone/secret-v1.json
+apiVersion: v1
+kind: Secret
+metadata:
+  name: forgejo-oidc-credentials
+type: Opaque
+stringData:
+  key: ENC[AES256_GCM,data:AYiFm9BOkg==,iv:iYm467L5J0IGpTRm55tuoqTCj4bCPWWF1rgYFXKO7ac=,tag:wgo/Pbbtrzqr9IjMsTCFig==,type:str]
+  secret: ENC[AES256_GCM,data:buVjiHT6mu7NlNchZlU9cq7S0hj9WN9d,iv:UwsS2WvQ9A6nnQASnC88eXcIESvuOrDtBVIsBtQth+g=,tag:LtbW3A5qm1zT7xf11uWgmw==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBGUG1JSlNRbXRidkRmeDN1
+        bWZmeHpLeWZrNFd5a0RrSjdoUnhxQnIyMlFvClliZWYySkdyVTk1QWdXaS9NejBE
+        bmpGSW5mVjAySWtZRWNCSG1GSEY3SzQKLS0tIC9KdHl2djVCU0kyOG43QTluYjZD
+        NkdqMWRyVElscXpOckVRZnV5a3h6bWcKx92D5L40oV9FGQxaA+VNz9xOrcc/TPoN
+        ro/p/ko7r3rQkORXQe13wGrHYTkYiNGRpfYNG7ERe53wAprXD0UamA==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age10gr3hs4ug9z2mhzjxe9gcz5wh2vj9c2rlxzh93l0rkm7cap3rdvsecduzs
+  encrypted_regex: ^(data|stringData|spec)$
+  lastmodified: "2026-12-31T15:15:22Z"
+  mac: ENC[AES256_GCM,data:Yfkar34gm1JjysxyapJdrmwmVXvp3je2qgKMMxcJnyucsFYLvws3iYsJJ4m5PGbZ8Y4wGSiNu40QQ1A89zp1pb+2g3jAxVnWQQguv47QwHZBSkDR1WW8WaCRrEBEGzzboC7dVyryXPTASmpTFB0bS958ZKUuKUFb/kmOQ3bcWrA=,iv:+8wgemh5D4gz+IXv9rIbnH9wYHgxxl7WOPbS/gMYvn8=,tag:e4YQS6RzQ/cQQgrAtLQbAg==,type:str]
+  mac_only_encrypted: true
+  version: 3.13.3
