@@ -27,11 +27,23 @@ spec:
             remote:
               # url carries the full JWKS URL: CRD CEL forbids jwksPath with url.
               url: https://keycloak.${SECRET_DOMAIN}/realms/infra/protocol/openid-connect/certs
-        # Substrate Actor JWTs (kagent per-agent identity): DEFERRED pending
-        # the identity analysis (.opencode/plans/substrate-identity-analysis.md).
-        # v1.8.1 jwks.remote has no CA-trust field and the IdP
-        # (idp.ate-system.svc) serves an internal-CA cert; adding this provider
-        # is an additive edit once the analysis lands (PR1 plan §0.5/DP-JWKS).
+        # Substrate Actor JWTs (kagent per-agent identity; sub=actor/<space>/<name>).
+        # Internal-CA IdP: trust rides on the substrate-idp-jwks backend's
+        # policies.tls (v1.8.1 jwks.remote has no CA field). cacheDuration is
+        # explicit at the CRD floor (5m). Audience must be byte-identical to the
+        # tofu llm-gateway scope and kagent actorJwt (PR2) — mismatch = silent 401.
+        - issuer: https://idp.ate-system.svc
+          audiences:
+            - llm.${SECRET_DOMAIN}
+          jwks:
+            remote:
+              backendRef:
+                group: agentgateway.dev
+                kind: AgentgatewayBackend
+                name: substrate-idp-jwks
+                port: 443
+              jwksPath: /openid/v1/jwks
+              cacheDuration: "5m"
     # Per-identity request caps — placeholder 60/min, calibrate with Loop 1.
     # Buckets: one per distinct claim value (jwt.sub = Keycloak identity,
     # jwt['actor.ate.dev'] = kagent agent); requests without the value share

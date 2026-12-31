@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/refs/heads/master/master-standalone/configmap-v1.json
+# Public podcert servicedns CA — the signer of the substrate IdP serving cert
+# (idp.ate-system.svc) and of api.ate-system.svc etc. Extracted 2026-12-31
+# from ClusterTrustBundle servicedns.podcert.ate.dev:identity:primary-bundle
+# (public material, git-safe):
+#   kubectl get clustertrustbundle \
+#     servicedns.podcert.ate.dev:identity:primary-bundle -o jsonpath='{.spec.trustBundle}'
+# CN=Y5C7R5C7CQS2AHK7AO3DZD24B4, self-signed, CA:TRUE, valid 2026-11-07 →
+# 2027-11-07. Refresh this copy when the CTB changes; agentgateway >=1.9.0 can
+# reference the CTB directly instead (maintenance-free).
+# NEVER commit actor-id-ca-pool or actor-id-jwt-pool — those hold private keys.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: substrate-servicedns-ca
+data:
+  ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIBTjCCAQCgAwIBAgIULc0b+INaFN7daCqLujmnL+HiVQcwBQYDK2VwMCUxIzAh
+    BgNVBAMTGlk1QzdSNUM3Q1FTMkFISzdBTzNEWkQyNEI0MB4XDTI2MTEwNzExNTEx
+    N1oXDTI3MTEwNzExNTExN1owJTEjMCEGA1UEAxMaWTVDN1I1QzdDUVMyQUhLN0FP
+    M0RaRDI0QjQwKjAFBgMrZXADIQCVMoYgZhmb4sBjY7IK7zkXsT22Y9wBptNkKehd
+    10JqAqNCMEAwDgYDVR0PAQH/BAQDAgKEMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0O
+    BBYEFIDo2dMro93jl6Xni4R7gt2DZ9cVMAUGAytlcANBAMrUYVubmOonyb7zJbPh
+    KXptKhO8f3DkB8y58cLa5dZ1JmQqpNzYsK/g+Ho4tjhzY5HlyBOPtbcwqtJyU42s
+    TAU=
+    -----END CERTIFICATE-----

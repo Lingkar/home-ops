@@ -1,0 +1,19 @@
+# JWKS endpoint for the substrate IdP (kagent Actor JWTs). v1.8.1 jwks.remote
+# has no CA field, so TLS trust rides here: a backend WITHOUT policies.tls makes
+# the gateway fetch JWKS in clear text against :443 — the fetch fails and
+# retries while the policy still reports Accepted=True (symptom: every valid
+# token 401s). The IdP cert is a 24h leaf from the podcert servicedns CA
+# (idp-ca.yaml); its SAN is idp.ate-system.svc, so sni matches the destination.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: substrate-idp-jwks
+spec:
+  static:
+    host: idp.ate-system.svc
+    port: 443
+  policies:
+    tls:
+      sni: idp.ate-system.svc
+      caCertificateRefs:
+        - name: substrate-servicedns-ca

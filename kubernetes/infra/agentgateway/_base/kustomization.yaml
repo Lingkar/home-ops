@@ -10,6 +10,8 @@ resources:
   - source.yaml
   - parameters.yaml
   - backend.yaml
+  - idp-backend.yaml
+  - idp-ca.yaml
   - dashboard.yaml
 configMapGenerator:
   - name: values-agentgateway
