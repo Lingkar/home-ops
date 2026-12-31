@@ -65,6 +65,14 @@ GitOps homelab: Kubernetes (Talos Linux) + Flux CD. `main` branch is live; Flux 
 - When work is ready: report the commit hashes and stop; the user reviews and pushes.
 - NEVER apply changes directly to the cluster (no `kubectl apply/patch/edit`, `kubectl set image`, etc.). All cluster changes must go through commits reconciled by Flux. Read-only `kubectl` and `task reconcile` (forces Flux to pull repo state) are fine.
 
+## Concurrent agents (shared checkout)
+
+- Multiple agents AND the user commit to this checkout's `main` **concurrently**. New commits can land between your own git operations — never assume you are the only writer.
+- Before ANY history-rewriting operation (`git commit --amend`, `git reset`, `git rebase`, `git cherry-pick`, anything moving branch pointers), verify HEAD is still the commit you expect (`git log -1`, compare the hash you created). Never amend a commit you have not just verified is HEAD.
+- When in doubt, prefer an **additive follow-up commit** over `--amend`: in a shared checkout, amend is the dangerous operation.
+- Immediately before committing, check `git status` / `git log`: if commits you did not make have appeared, another agent is active — stage ONLY your own files with explicit pathspecs (never `git add -A` or `git add .`), and report the collision in your final message instead of fighting over the branch.
+- If an amend/reset already hit someone else's commit: **stop rewriting**. Repair by resetting to your own commit, then cherry-picking the other commits on top; verify their work byte-identical afterwards (`git range-diff`, targeted `git diff`). The reflog holds everything — nothing is truly lost, but verify, don't assume.
+
 ## Doc pointers
 
 - `docs/` has ops runbooks: `talos-upgrade.md` (upgrade order: control plane first, then workers, then `upgrade-k8s`), `velero-restore.md`, `managing-garage.md`, `control-plane-shutdown.md` (drbdadm down before storagenode shutdown), `linstor-recovery.md` (satellite offline, quorum loss / Outdated volumes, stuck `drbdadm down`), `zfs.md`, `resource-requests-limits.md` (memory request == limit, no CPU limit).
