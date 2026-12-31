@@ -69,7 +69,7 @@ podSpecs:
       - name: main
         # Digest-pinned; Renovate can't see inside podSpecs, so re-pin manually
         # (procedure in docs/forgejo.md).
-        image: docker.io/catthehacker/ubuntu:runner-24.04@sha256:a6d34b777791e327faca546cb1a14d41f33ad5200b599d7a72356221edbb62ff
+        image: docker.io/catthehacker/ubuntu:runner-24.04@sha256:59139cfcf49ddcd40dc1500afe178c0b1c8c297723e14f776ef3920990f76dc7
         imagePullPolicy: IfNotPresent
         resources:
           requests:
