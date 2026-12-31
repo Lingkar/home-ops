@@ -180,6 +180,23 @@
       "autoApprove": false
     },
     {
+      "description": "agentgateway ships breaking changes in minors — patch-only automerge",
+      "matchFileNames": [
+        "kubernetes/infra/agentgateway/_base/source.yaml",
+        "kubernetes/infra/agentgateway/_base/helmrelease.yaml",
+        "kubernetes/infra/agentgateway/_base/helmrelease-crds.yaml"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "major"
+      ],
+      "automerge": false,
+      "autoApprove": false,
+      "prBodyNotes": [
+        "agentgateway moves fast and shipped breaking changes in a minor (1.8). Before merging: re-run the streaming/auth/rate-limit gates and the long-generation test (docs/agentgateway.md). Never install 1.8.0 (Flux-broken CRD chart). A 1.9+ bump also needs a Gateway API range re-check (1.8.x supports 1.5–1.7; the bundle is capped <1.7.0 by the Cilium rule until Cilium is bumped)."
+      ]
+    },
+    {
       "description": "Flux distribution is bounded by the flux-operator chart",
       "matchDepNames": [
         "controlplaneio-fluxcd/distribution"

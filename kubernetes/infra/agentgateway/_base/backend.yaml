@@ -1,0 +1,25 @@
+# Gufo as an OpenAI-compatible AI backend. No auth (Gufo enforces none;
+# authN happens at the gateway frontend), no TLS (plaintext in-cluster), no
+# model override (the client's model passes through — gufo serves
+# qwen4-35b-a3b), no path (the client's path passes through unchanged:
+# /v1/chat/completions, /v1/responses, /v1/models, /health).
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: gufo
+spec:
+  ai:
+    provider:
+      openai: {}
+      host: gufo.llm.svc.cluster.local
+      port: 8080
+  # Explicit route typing (path suffixes, ends-with matched; `*` = anything
+  # else) so LLM-aware processing — include_usage injection, token accounting
+  # — applies deterministically on both API paths kagent/opencode use.
+  policies:
+    ai:
+      routes:
+        "/v1/chat/completions": Completions
+        "/v1/responses": Responses
+        "/v1/models": Models
+        "*": Passthrough

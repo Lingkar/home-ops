@@ -1,4 +1,5 @@
 resources:
+  - agentgateway.yaml
   - ate-system
   - cert-manager.yaml
   - cnpg-system.yaml

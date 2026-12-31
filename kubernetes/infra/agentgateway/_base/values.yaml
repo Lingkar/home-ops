@@ -1,0 +1,29 @@
+# Control-plane sizing. House convention: memory requests == limits, never CPU
+# limits — the chart injects no CPU limit by default (unlike the kagent chart,
+# so no limits.cpu: null cancel needed). No KRR data yet for agentgateway;
+# calibrate from measured usage (docs/krr-rightsizing.md).
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 256Mi
+
+controller:
+  # 1 replica: the control plane reconciles Gateways/policies for this cluster;
+  # no HA requirement (homelab, single Gufo backend).
+  replicaCount: 1
+
+# Least privilege: the controller may only manage Gateways in the namespace this
+# release owns. Cluster-scoped reads/writes (GatewayClass, CRDs) are unaffected.
+rbac:
+  gatewayNamespaces:
+    - agentgateway-system
+
+monitoring:
+  # Creates the controller ServiceMonitor, the proxy PodMonitor (selected by
+  # gateway.networking.k8s.io/gateway-class-name; release-namespace scoped by
+  # default — the Gateway `llm` lives here) and the dashboard ConfigMap.
+  # The house Prometheus has empty selectors and picks these up (same mechanism
+  # as the gufo PodMonitor); dashboard.yaml imports the ConfigMap into Grafana.
+  enabled: true

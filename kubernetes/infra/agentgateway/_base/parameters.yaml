@@ -1,0 +1,29 @@
+# Data-plane proxy configuration for Gateway `llm`. The controller merges
+# these overrides onto the generated Deployment/Service (strategic merge
+# patch). The proxy image defaults to cr.agentgateway.dev/agentgateway:<chart
+# version> — no image override needed.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayParameters
+metadata:
+  name: llm-params
+spec:
+  # 1 replica is LOAD-BEARING: local rate-limit buckets are per-replica
+  # in-memory, so scaling out silently multiplies every limit. No HA loss —
+  # Gufo is a single pod with 4 session slots anyway.
+  deployment:
+    spec:
+      replicas: 1
+  # The generated proxy Service defaults to LoadBalancer; keep it in-cluster
+  # (clients reach it via the Envoy `internal` Gateway backendRef flip).
+  service:
+    spec:
+      type: ClusterIP
+  # Proxy container: 32 MiB LLM request buffer (aligned with gufo's
+  # --max-request-bytes) + streaming; memory requests == limits, no CPU limits
+  # (house rule). Calibrate after first load.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 512Mi

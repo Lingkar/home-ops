@@ -1,0 +1,53 @@
+# Traffic policy for the internal LLM route. Strict JWT auth on every path
+# (/health included, Q2); validated tokens are stripped before forwarding to
+# gufo. Per-identity request caps (Q4: requests only — token budgets land
+# after Loop 1 calibration).
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: llm
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: llm-internal
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+        # Humans/tooling (opencode et al). JWKS over the public URL: the
+        # *.buijnsters.com cert is Let's Encrypt (system-trusted — no CA
+        # plumbing needed); `issuer` must match the token `iss` claim exactly.
+        # The audience comes from the tofu-applied llm-gateway client scope
+        # (opencode requests it via its scope string).
+        - issuer: https://keycloak.${SECRET_DOMAIN}/realms/infra
+          audiences:
+            - llm.${SECRET_DOMAIN}
+          jwks:
+            remote:
+              # url carries the full JWKS URL: CRD CEL forbids jwksPath with url.
+              url: https://keycloak.${SECRET_DOMAIN}/realms/infra/protocol/openid-connect/certs
+        # Substrate Actor JWTs (kagent per-agent identity): DEFERRED pending
+        # the identity analysis (.opencode/plans/substrate-identity-analysis.md).
+        # v1.8.1 jwks.remote has no CA-trust field and the IdP
+        # (idp.ate-system.svc) serves an internal-CA cert; adding this provider
+        # is an additive edit once the analysis lands (PR1 plan §0.5/DP-JWKS).
+    # Per-identity request caps — placeholder 60/min, calibrate with Loop 1.
+    # Buckets: one per distinct claim value (jwt.sub = Keycloak identity,
+    # jwt['actor.ate.dev'] = kagent agent); requests without the value share
+    # one bucket. Local mode = per-replica in-memory → proxy pinned to 1
+    # replica (parameters.yaml).
+    rateLimit:
+      local:
+        - key: jwt.sub
+          requests: 60
+          unit: Minutes
+        - key: jwt['actor.ate.dev']
+          requests: 60
+          unit: Minutes
+    # Request timeout covers start → response headers (TTFT); it never bounds
+    # the response body. Gufo worst case ≈ 10 min (300k prefill + queue;
+    # TTFT p90 151 s) → 30m is generous. responseIdle left at default;
+    # tighten only if the long-generation test (G6) shows a problem.
+    timeouts:
+      request: 30m

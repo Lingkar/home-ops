@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/grafana.integreatly.org/grafanadashboard_v1beta1.json
+# The chart's monitoring.enabled creates the dashboard ConfigMap
+# (agentgateway-dashboard, key agentgateway.json) with a sidecar label — but
+# the house Grafana has no sidecar; dashboards are imported via
+# GrafanaDashboard CRs (house pattern: gufo-inference, flagger). Same LLM
+# folder as the gufo dashboards.
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: agentgateway
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: "grafana"
+  allowCrossNamespaceImport: true
+  folder: LLM
+  configMapRef:
+    name: agentgateway-dashboard
+    key: agentgateway.json
