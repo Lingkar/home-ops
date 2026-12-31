@@ -300,6 +300,48 @@ merged 2026-12-07 — every `rocm-10.0-gufo` build since 2026-12-08 has it;
 Renovate bumps the digest as new builds land). Rollback: revert the
 commit; the old llama.cpp deployment and Qwen3.8 PVC are unchanged.
 
+### Cache-tier observability + PVC alert exclusion (2026-12-31)
+
+`gufo-cache` hit 100% (120 GiB `--cache-disk-bytes` cap on a 128 GiB volume;
+ext4's root-reserved blocks eat most of the 8 GiB slack), so the chart's
+`KubePersistentVolumeFillingUp` (critical, <3% available) fired continuously
+since 2026-12-30. That is the designed steady state, not a fault: eviction
+runs on admission (`disk_entry_evicted reason=admission`, 771 events/24 h) and
+the SSD tier earns its keep — over 24 h, 160 of 539 completed requests
+(~30%) restored from disk vs 374 from RAM, 5 misses. Gufo runs as root, so the
+reserved blocks stay writable and ENOSPC is not a practical risk while the cap
+holds.
+
+Fix: exclude the volume from the alert instead of resizing it.
+
+- `kube-state-metrics.metricLabelsAllowlist: persistentvolumeclaims=*` — the
+  filling-up rules already honour `excluded-from-alerts`, but
+  `kube_persistentvolumeclaim_labels` was not exported at all.
+- `excluded-from-alerts: "true"` label on the `gufo-cache` PVC.
+- New "Cache tiers" row in the `gufo-inference` dashboard (Loki-backed; Gufo
+  exports no per-tier metrics, only the combined
+  `gufo_prefix_cache_*` token counters): requests by tier, request-level hit
+  rate, prompt tokens reused per tier, restore latency (max/avg per tier),
+  RAM ledger vs the 12 GiB budget, and pressure events
+  (`disk_entry_evicted` / `capture_refused`). Uses a new `loki-datasource`
+  variable (the provisioned Loki datasource, org `platform`); queries parse
+  the gufo request logs with `| logfmt`. Note Loki's `unwrap` keeps the parsed
+  labels, so percentiles per se are not available — the panels aggregate with
+  `max/avg/sum by (cache)` instead.
+
+Post-rollout checks:
+
+- [ ] KSM rolled; `kube_persistentvolumeclaim_labels{persistentvolumeclaim="gufo-cache",label_excluded_from_alerts="true"} == 1`;
+      the gufo-cache `KubePersistentVolumeFillingUp` resolves and other PVCs
+      still alert.
+- [ ] "Cache tiers" row renders with data (pick the Loki datasource in the
+      new variable).
+- [ ] Revisit the exclusion if `--cache-disk-bytes`, the PVC size, or the
+      eviction behaviour changes.
+
+Rollback: revert the commits — drop the PVC label and the KSM allowlist entry,
+and remove the dashboard row + `loki-datasource` variable.
+
 ### PodSecurity baseline constraint
 `llm` is not exempt from the cluster-wide PSA default (`enforce: baseline` in
 `talos/control-plane/01-admission-control.yaml`). The `gufo` pod therefore
