@@ -20,6 +20,8 @@
     - [x] Set-up KeyCloak operator
     - [x] https://www.keycloak.org/operator/basic-deployment
         - [x] Set-up PSQL database
+    - [/] GitOps rebuild (2026-12-29/30): fresh install; realm `infra`/groups/scopes + OIDC clients (opencode-cli/harbor/forgejo) via OpenTofu (state in Garage `tofu-state`). Clients moved off operator CRs 2026-12-31 — the CRD cannot enforce PKCE or express federated-jwt (keycloak/keycloak#55712). Runbook: docs/keycloak.md. Remaining: `task keycloak:apply`, secret handoff (forgejo sops + Harbor UI re-point), Keycloak users + group memberships.
+    - [ ] Drift correction for tofu/keycloak: in-cluster CronJob running `tofu plan` + ntfy notify on a non-empty plan (tofu is manual-run only today; nothing else watches the realm)
 - [x] Set-up Harbor OCI registry, public access?
     - [x] first version running
     - [x] Connect to OIDC for authentication and authorization.
@@ -86,7 +88,7 @@
       Forgejo 15.0.12, namespace `forgejo`, on git.buijnsters.com (internal gateway),
       git over SSH via TCPRoute on the gateway's port 22 listener. Runbook: docs/forgejo.md
     - [x] Enable Actions and deploy an act_runner (forgejo-runner v13 + runner-k8s-plugin, jobs as k8s pods; docs/forgejo.md), provide feedback via: https://code.forgejo.org/forgejo/runner/issues/1773
-    - [ ] OIDC login through keycloak.buijnsters.com
+    - [/] OIDC login through keycloak.buijnsters.com (tofu client + chart `gitea.oauth` config committed; verify after `task keycloak:apply` + secret handoff — docs/keycloak.md)
     - [ ] LFS/attachments to Garage S3 instead of the PVC
     - [ ] Mirror home-ops here and wire up Renovate/Forgejo Actions
 - [/] Set-up clean-up job for delete PV's with Retain
