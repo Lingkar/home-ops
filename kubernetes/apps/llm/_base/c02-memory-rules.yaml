@@ -45,6 +45,9 @@ spec:
         # permanently (it did on 2026-12-20 while the working set was 54% of
         # the limit). The working set is what the kernel cannot reclaim
         # before OOM. The Grafana dashboard still plots raw usage for context.
+        # During the disk-only experiment (`--cache-ram-bytes off`, 2026-12-31)
+        # the ledger sits at ~0 and raw usage drops well below the limit; the
+        # working-set alerts remain the right signal either way.
         - alert: C02GufoHostMemoryHigh
           expr: |
             container_memory_working_set_bytes{namespace="llm", container="gufo"}

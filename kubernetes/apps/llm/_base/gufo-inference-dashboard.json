@@ -1001,7 +1001,7 @@
         "type": "loki",
         "uid": "$${loki-datasource}"
       },
-      "description": "RAM prefix-cache ledger (`cache_global_ledger_bytes`). At the 12 GiB `--cache-ram-bytes` budget (red line) captures are refused (`capture_refused`) and load shifts to the SSD tier.",
+      "description": "RAM prefix-cache ledger (`cache_global_ledger_bytes`). Disk-only experiment: `--cache-ram-bytes off` keeps the ledger ~0 and sends captures straight to the SSD tier; the failure signal is `capture_refused` with `site=not_persisted` (zero expected) — refusals with `site=disk_step` or reason `ram_off` are benign. The 12 GiB red line is the legacy pre-experiment budget.",
       "fieldConfig": {
         "defaults": {
           "color": {

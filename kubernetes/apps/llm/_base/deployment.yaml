@@ -117,6 +117,7 @@ spec:
             - /bin/sh
             - -ceu
             - |
+              # off = disk-only checkpoints (experiment); 0 means AUTO (<=32 GiB), NOT off — see logs.md
               exec gufo serve \
                 --host 0.0.0.0 \
                 --port 8080 \
@@ -126,7 +127,7 @@ spec:
                 --model /models/Qwen4-35B-A3B-GGUF-Gufo/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf \
                 --mmproj /models/Qwen4-35B-A3B-GGUF-Gufo/mmproj-BF16.gguf \
                 --context 307200 \
-                --cache-ram-bytes 12884901888 \
+                --cache-ram-bytes off \
                 --cache-disk /var/cache/gufo \
                 --cache-disk-bytes 128849018880 \
                 --max-request-bytes 33554432 \

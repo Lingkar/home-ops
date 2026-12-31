@@ -344,6 +344,59 @@ Post-rollout checks:
 Rollback: revert the commits — drop the PVC label and the KSM allowlist entry,
 and remove the dashboard row + `loki-datasource` variable.
 
+### Disk-only checkpoint cache experiment (`--cache-ram-bytes off`) (2026-12-31)
+
+Free the 12 GiB committed RAM cache (ledger 93% full — `cache_global_ledger_bytes`
+≈ 12.03 GB of 12,884,901,888 — and RSS ~14 GiB against the 16Gi request) and
+measure gufo's true off-mode footprint. Goals: validate in production that the
+SSD tier carries checkpoint capture/restore, get the number for a phase-2
+right-size of the pod, and free c-02 scheduler request headroom (node requests
+86% of allocatable) as a precondition for a possible GTT raise (separately gated
+on demand evidence).
+
+`--cache-ram-bytes off`, NOT `0`: `0` means automatic sizing (half of free RAM at
+load, ≤32 GiB) and would commit more, not less. `off` keeps no RAM checkpoints
+and commits no cache memory; sessions still reuse their own live state and
+`--cache-disk` still works. Documented and tested at the pinned Gufo commit
+(`a9ef3087`, `docs/internal/cache.md`) and still on main (v0.46.0). The disk
+tier already carries the overflow in production: 63 `cache=disk` restores vs 3
+`cache=miss` over Dec 29–31, worst 258,884 tokens in 4,136 ms, 155
+`capture_refused` all benign, zero `site=not_persisted`. The RAM budget gates
+residency, not admission — over-budget captures go straight to disk
+(`CaptureDurable`); `capture_refused` fires only if the disk path itself fails.
+Trade-off: `off` drops shared-prefix/branch checkpoints and retained history, so
+cross-conversation prefix sharing degrades to disk restores or re-prefill — the
+main behavioral risk (kagent tool loops).
+
+Pod resources stay 16Gi req / 20Gi limit: off mode is not zero host memory
+(512 MiB disk-capture backing + staging buffer + disk-index metadata), and a
+single-variable experiment needs a clean rollback. `scripts/resources-allowlist`
+and `docs/krr-rightsizing.md` are untouched until the phase-2 resize.
+
+Post-rollout checks:
+
+- [ ] Startup log: `ram_cache=off capacity_bytes=0`;
+      `sessions_share_state sessions=4 context=307200` intact; no crashloop
+- [ ] `ram_budget_below_context` WARN at startup is EXPECTED and benign
+      (supersedes the Dec-29 checklist item of the same name)
+- [ ] 1–2 weeks: zero `capture_refused` with `site=not_persisted` (the only
+      "nothing kept" signal); `cache=disk` share and `cache_restore_ms` p95 vs
+      the 4.1 s baseline ("Cache tiers" row); token-level prefix hit rate vs
+      pre-rollout baseline (disk restores still count as hits)
+- [ ] kagent tool-calling tasks still complete end-to-end
+- [ ] No OOMKills; record off-mode RSS (`kubectl -n llm top pod`, baseline
+      ~14 GiB) and `host_available_mib` (expect +~12 GiB); `gufo-cache` PVC
+      fill vs the 120 GiB cap (all captures now land on disk; capacity eviction
+      by design)
+
+Rollback: revert the commit → Flux reconciles → back to the 12 GiB RAM cache.
+PVC contents preserved; disk checkpoints remain usable.
+
+Phase 2 (separate change): right-size request/limit from the measured working
+set (update the allowlist comment and `docs/krr-rightsizing.md`), then keep off
+vs a small explicit budget (4–8 GiB middle ground that keeps shared-prefix
+checkpoints) vs revert, on hit-rate/latency/kagent evidence.
+
 ### PodSecurity baseline constraint
 `llm` is not exempt from the cluster-wide PSA default (`enforce: baseline` in
 `talos/control-plane/01-admission-control.yaml`). The `gufo` pod therefore
