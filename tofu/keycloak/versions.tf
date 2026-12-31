@@ -6,6 +6,13 @@ terraform {
       source  = "keycloak/keycloak"
       version = "~> 5.12"
     }
+    # Client secret generation for confidential OIDC clients
+    # (tofu/modules/oidc-client). Keycloak never reveals a secret after
+    # creation, so tofu generates and holds it.
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.9"
+    }
   }
 
   # State backend: self-hosted Garage (S3-compatible), exposed at

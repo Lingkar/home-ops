@@ -1,10 +1,11 @@
-# Everything the Keycloak operator's CRDs cannot yet declare (plan §5 Phase 2).
-# OIDC *clients* (harbor, forgejo, …) are owned by Flux KeycloakOIDCClient CRs —
-# never manage a client here. One owner per object.
+# Realm-level config the Keycloak operator's CRDs cannot declare (plan §5
+# Phase 2) + the OIDC clients (Phase 3, clients.tf — they moved here from
+# KeycloakOIDCClient CRs; see clients.tf for why). One owner per object.
 #
-# ORDERING: realm default scopes are NOT retroactive. Apply this module BEFORE
-# any KeycloakOIDCClient CR exists, so clients created afterwards inherit the
-# `groups` scope as a default at creation time.
+# ORDERING: realm default scopes are NOT retroactive. The assignment must
+# exist before clients are created so they inherit the `groups` scope as a
+# default at creation time — same apply; the client modules carry the
+# depends_on (clients.tf).
 
 resource "keycloak_realm" "infra" {
   realm        = "infra"

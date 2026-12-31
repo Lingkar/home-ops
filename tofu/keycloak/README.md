@@ -1,19 +1,26 @@
-# tofu/keycloak — Keycloak realm configuration (OpenTofu)
+# tofu/keycloak — Keycloak realm + client configuration (OpenTofu)
 
-OpenTofu owns what the Keycloak operator's CRDs cannot declare yet: the `infra`
-realm, its `admin`/`dev` groups, the `groups` client scope + group-membership
-mapper, the `llm-gateway` audience scope + mapper (agentgateway), and the realm
-default/optional-scope assignment. **OIDC clients** (harbor, forgejo, …) are
-owned by Flux `KeycloakOIDCClient` CRs — never manage them here. One owner per
-object.
+OpenTofu owns everything the Keycloak operator's CRDs cannot declare yet —
+the `infra` realm, its `admin`/`dev` groups, the `groups` client scope +
+group-membership mapper, the `llm-gateway` audience scope + mapper
+(agentgateway), the realm default/optional-scope assignment — **and the OIDC
+clients** (harbor, forgejo, opencode-cli), via the reusable module
+`tofu/modules/oidc-client`. One owner per object; the clients were
+`KeycloakOIDCClient` CRs until 2026-12-31 (the CRD cannot enforce PKCE, set
+`baseUrl`/`rootUrl`, or express the `federated-jwt` authenticator —
+keycloak/keycloak#55712). See `docs/keycloak.md` for the ownership map, the
+secret handoff and the Harbor/Forgejo steps.
 
 This module is **not** Flux-managed. Run it manually from a workstation.
 
 ## Ordering rule
 
-Realm default scopes are **not retroactive**. Apply this module *before* any
-`KeycloakOIDCClient` CR exists, so clients created afterwards inherit `groups`
-as a default at creation time (plan §5 Phase 2 / §6.1).
+Realm default scopes are **not retroactive**, and tofu creates independent
+resources in parallel: on a fresh apply a client could be created before the
+scope assignment lands and miss the `groups` default. The client modules carry
+an explicit `depends_on` on `keycloak_client_scope_assignments.realm_defaults`
+(the one place an explicit ordering earns its keep — the assignment has no
+natural reference into the client). Plan §5 Phase 2 / §6.1.
 
 ## Prerequisites
 
