@@ -47,6 +47,11 @@ nodeExporter:
     darwin:
       enabled: false
 kube-state-metrics:
+  # Exports kube_persistentvolumeclaim_labels, which the chart's
+  # KubePersistentVolumeFillingUp rules honour via the excluded-from-alerts
+  # PVC label.
+  metricLabelsAllowlist:
+    - persistentvolumeclaims=*
   resources:
     requests:
       cpu: 40m

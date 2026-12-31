@@ -5,6 +5,10 @@ metadata:
   name: gufo-cache
   labels:
     velero.io/exclude-from-backup: "true"
+    # The disk checkpoint cache is meant to sit at its --cache-disk-bytes cap
+    # (120 GiB) and evict on admission, so KubePersistentVolumeFillingUp would
+    # fire permanently; tier observability lives in the gufo dashboard instead.
+    excluded-from-alerts: "true"
 spec:
   storageClassName: ssd-lvm-thin-1
   accessModes:
