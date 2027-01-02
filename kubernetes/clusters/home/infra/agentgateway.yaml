@@ -13,6 +13,9 @@ spec:
     secretRef:
       name: sops-age
   dependsOn:
+    # agentgateway CRDs — wait-gated on the CRD HelmRelease (see that KS).
+    - name: agentgateway-crds
+      namespace: flux-system
     # Gateway/HTTPRoute CRDs (the Gateway `llm` + route) and the Prometheus
     # operator CRDs (the chart's ServiceMonitor/PodMonitor).
     - name: gateway-api-crds
@@ -22,12 +25,8 @@ spec:
   healthChecks:
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
-      name: agentgateway-crds
-      namespace: &namespace agentgateway-system
-    - apiVersion: helm.toolkit.fluxcd.io/v2
-      kind: HelmRelease
       name: agentgateway
-      namespace: *namespace
+      namespace: &namespace agentgateway-system
   interval: 1h
   path: ./agentgateway/_base
   components:

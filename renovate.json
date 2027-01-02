@@ -182,9 +182,10 @@
     {
       "description": "agentgateway ships breaking changes in minors — patch-only automerge",
       "matchFileNames": [
+        "kubernetes/infra/agentgateway-crds/_base/source.yaml",
+        "kubernetes/infra/agentgateway-crds/_base/helmrelease.yaml",
         "kubernetes/infra/agentgateway/_base/source.yaml",
-        "kubernetes/infra/agentgateway/_base/helmrelease.yaml",
-        "kubernetes/infra/agentgateway/_base/helmrelease-crds.yaml"
+        "kubernetes/infra/agentgateway/_base/helmrelease.yaml"
       ],
       "matchUpdateTypes": [
         "minor",

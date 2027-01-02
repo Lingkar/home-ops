@@ -1,4 +1,5 @@
 resources:
+  - agentgateway-crds.yaml
   - agentgateway.yaml
   - ate-system
   - cert-manager.yaml

@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app agentgateway-crds
+  namespace: flux-system
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  components:
+    - ../../components/common
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  interval: 1h
+  path: ./agentgateway-crds/_base
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: ExternalArtifact
+    name: infra
+    namespace: flux-system
+  targetNamespace: agentgateway-system
+  # wait gates the agentgateway Kustomization (dependsOn this one) until the
+  # CRDs are actually installed: its CRs (AgentgatewayBackend/Policy, Gateway,
+  # HTTPRoute) are rejected at admission otherwise ("no matches for kind"),
+  # and a failed apply means the CRD HelmRelease never lands either — a
+  # deadlock that retries forever. Same pattern as envoy-gateway-crds.
+  timeout: 10m
+  wait: true
