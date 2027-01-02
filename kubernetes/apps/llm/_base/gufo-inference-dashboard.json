@@ -38,513 +38,15 @@
         "x": 0,
         "y": 0
       },
-      "id": 1,
+      "id": 10,
       "panels": [],
-      "title": "Overview",
+      "title": "Latency",
       "type": "row"
     },
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "decimals": 1,
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "none"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 0,
-        "y": 1
-      },
-      "id": 2,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "rate(llamacpp:tokens_predicted_total[$__rate_interval])",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "tok/s",
-          "refId": "A"
-        }
-      ],
-      "title": "Generation speed",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "$${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "decimals": 1,
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 50
-              },
-              {
-                "color": "green",
-                "value": 80
-              }
-            ]
-          },
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 4,
-        "y": 1
-      },
-      "id": 3,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "100 * rate(gufo_prefix_cache_hits_total[$__rate_interval]) / clamp_min(rate(gufo_prefix_cache_queries_total[$__rate_interval]), 1e-10)",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "hit %",
-          "refId": "A"
-        }
-      ],
-      "title": "Prefix cache hit rate",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "$${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "none"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 8,
-        "y": 1
-      },
-      "id": 4,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "llamacpp:requests_processing",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "in flight",
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "llamacpp:requests_deferred",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "deferred",
-          "refId": "B"
-        }
-      ],
-      "title": "Requests in flight / deferred",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "$${datasource}"
-      },
-      "description": "llamacpp:n_tokens_max over the deployment's --context (307200). If the context flag changes, update this expression.",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "decimals": 0,
-          "mappings": [],
-          "max": 100,
-          "min": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 85
-              }
-            ]
-          },
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 12,
-        "y": 1
-      },
-      "id": 5,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "100 * llamacpp:n_tokens_max / 307200",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "of 307200",
-          "refId": "A"
-        }
-      ],
-      "title": "Context high-water",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "$${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          },
-          "unit": "none"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 16,
-        "y": 1
-      },
-      "id": 6,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "gufo_device_lost_total",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "losses",
-          "refId": "A"
-        }
-      ],
-      "title": "GPU context losses",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "$${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 20,
-        "y": 1
-      },
-      "id": 7,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "increase(llamacpp:tokens_predicted_total[$__range])",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "tokens",
-          "refId": "A"
-        }
-      ],
-      "title": "Tokens generated (range)",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "$${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "lineWidth": 1,
-            "showPoints": "never",
-            "spanNulls": true,
-            "stackEnabled": true
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "none"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 5
-      },
-      "id": 8,
-      "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "rate(llamacpp:prompt_tokens_total[$__rate_interval])",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "fresh",
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "rate(llamacpp:prompt_tokens_cached_total[$__rate_interval])",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "cached",
-          "refId": "B"
-        }
-      ],
-      "title": "Prompt throughput (tokens/s)",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "fieldConfig": {
         "defaults": {
@@ -558,8 +60,6 @@
             "showPoints": "never",
             "spanNulls": true
           },
-          "max": 100,
-          "min": 0,
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
@@ -570,17 +70,17 @@
               }
             ]
           },
-          "unit": "percent"
+          "unit": "s"
         },
         "overrides": []
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 5
+        "w": 8,
+        "x": 0,
+        "y": 1
       },
-      "id": 9,
+      "id": 11,
       "options": {
         "legend": {
           "calcs": [],
@@ -597,17 +97,429 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
-          "expr": "100 * rate(gufo_prefix_cache_hits_total[$__rate_interval]) / clamp_min(rate(gufo_prefix_cache_queries_total[$__rate_interval]), 1e-10)",
+          "expr": "histogram_quantile(0.5, rate(gufo_time_to_first_token_seconds_bucket[$__rate_interval]))",
           "hide": false,
           "interval": "",
-          "legendFormat": "hit %",
+          "legendFormat": "p50",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.9, rate(gufo_time_to_first_token_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "p90",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.99, rate(gufo_time_to_first_token_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "p99",
+          "refId": "C"
         }
       ],
-      "title": "Prefix cache hit rate",
+      "title": "Time to first token",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 1
+      },
+      "id": 12,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.5, rate(gufo_time_per_output_token_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "TPOT p50",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.9, rate(gufo_time_per_output_token_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "TPOT p90",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.5, rate(gufo_inter_token_latency_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "ITL p50",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.9, rate(gufo_inter_token_latency_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "ITL p90",
+          "refId": "D"
+        }
+      ],
+      "title": "Per-token latency (TPOT / ITL)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 1
+      },
+      "id": 13,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.5, rate(gufo_request_queue_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "p50",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.9, rate(gufo_request_queue_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "p90",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.99, rate(gufo_request_queue_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "p99",
+          "refId": "C"
+        }
+      ],
+      "title": "Queue time (session admission)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 9
+      },
+      "id": 14,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.5, rate(gufo_e2e_request_latency_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "p50",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.9, rate(gufo_e2e_request_latency_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "p90",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.99, rate(gufo_e2e_request_latency_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "p99",
+          "refId": "C"
+        }
+      ],
+      "title": "End-to-end request latency",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      },
+      "id": 15,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.5, rate(gufo_request_prefill_time_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "prefill p50",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.9, rate(gufo_request_prefill_time_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "prefill p90",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.5, rate(gufo_request_decode_time_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "decode p50",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "histogram_quantile(0.9, rate(gufo_request_decode_time_seconds_bucket[$__rate_interval]))",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "decode p90",
+          "refId": "D"
+        }
+      ],
+      "title": "Prefill / decode work per request",
       "type": "timeseries"
     },
     {
@@ -616,7 +528,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 13
+        "y": 17
       },
       "id": 34,
       "panels": [],
@@ -626,7 +538,7 @@
     {
       "datasource": {
         "type": "loki",
-        "uid": "$${loki-datasource}"
+        "uid": "${loki-datasource}"
       },
       "description": "Completed requests per 5 min by tier that served them (`cache` field of the gufo request logs in Loki). `miss` = no reusable prefix, full prefill.",
       "fieldConfig": {
@@ -705,7 +617,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 14
+        "y": 18
       },
       "id": 35,
       "options": {
@@ -724,7 +636,7 @@
         {
           "datasource": {
             "type": "loki",
-            "uid": "$${loki-datasource}"
+            "uid": "${loki-datasource}"
           },
           "expr": "sum by (cache) (count_over_time({k8s_namespace_name=\"llm\", k8s_container_name=\"gufo\"} | logfmt | event=\"completed\" [5m]))",
           "hide": false,
@@ -739,7 +651,7 @@
     {
       "datasource": {
         "type": "loki",
-        "uid": "$${loki-datasource}"
+        "uid": "${loki-datasource}"
       },
       "description": "Share of completed requests served from a cache tier (RAM or SSD) instead of a full prefill. Token-level reuse is the \"Prefix cache hit rate\" panel above.",
       "fieldConfig": {
@@ -774,7 +686,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 14
+        "y": 18
       },
       "id": 36,
       "options": {
@@ -793,7 +705,7 @@
         {
           "datasource": {
             "type": "loki",
-            "uid": "$${loki-datasource}"
+            "uid": "${loki-datasource}"
           },
           "expr": "100 * sum(count_over_time({k8s_namespace_name=\"llm\", k8s_container_name=\"gufo\"} | logfmt | event=\"completed\" | cache!=\"miss\" [5m])) / sum(count_over_time({k8s_namespace_name=\"llm\", k8s_container_name=\"gufo\"} | logfmt | event=\"completed\" [5m]))",
           "hide": false,
@@ -808,7 +720,7 @@
     {
       "datasource": {
         "type": "loki",
-        "uid": "$${loki-datasource}"
+        "uid": "${loki-datasource}"
       },
       "description": "Prompt tokens reused from cache per 5 min, summed per tier (`cached_tokens` in the gufo request logs).",
       "fieldConfig": {
@@ -887,7 +799,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 14
+        "y": 18
       },
       "id": 37,
       "options": {
@@ -906,7 +818,7 @@
         {
           "datasource": {
             "type": "loki",
-            "uid": "$${loki-datasource}"
+            "uid": "${loki-datasource}"
           },
           "expr": "sum by (cache) (sum_over_time(({k8s_namespace_name=\"llm\", k8s_container_name=\"gufo\"} | logfmt | event=\"completed\" | unwrap cached_tokens)[5m]))",
           "hide": false,
@@ -921,7 +833,7 @@
     {
       "datasource": {
         "type": "loki",
-        "uid": "$${loki-datasource}"
+        "uid": "${loki-datasource}"
       },
       "description": "Time to restore a cached prefix per 5 min: SSD disk tier vs RAM tier (≈0 when served live). Max and average across requests.",
       "fieldConfig": {
@@ -954,7 +866,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 22
+        "y": 26
       },
       "id": 38,
       "options": {
@@ -973,7 +885,7 @@
         {
           "datasource": {
             "type": "loki",
-            "uid": "$${loki-datasource}"
+            "uid": "${loki-datasource}"
           },
           "expr": "max by (cache) (max_over_time(({k8s_namespace_name=\"llm\", k8s_container_name=\"gufo\"} | logfmt | event=\"completed\" | unwrap cache_restore_ms)[5m]))",
           "hide": false,
@@ -984,7 +896,7 @@
         {
           "datasource": {
             "type": "loki",
-            "uid": "$${loki-datasource}"
+            "uid": "${loki-datasource}"
           },
           "expr": "avg by (cache) (max_over_time(({k8s_namespace_name=\"llm\", k8s_container_name=\"gufo\"} | logfmt | event=\"completed\" | unwrap cache_restore_ms)[5m]))",
           "hide": false,
@@ -999,7 +911,7 @@
     {
       "datasource": {
         "type": "loki",
-        "uid": "$${loki-datasource}"
+        "uid": "${loki-datasource}"
       },
       "description": "RAM prefix-cache ledger (`cache_global_ledger_bytes`). Disk-only experiment: `--cache-ram-bytes off` keeps the ledger ~0 and sends captures straight to the SSD tier; the failure signal is `capture_refused` with `site=not_persisted` (zero expected) — refusals with `site=disk_step` or reason `ram_off` are benign. The 12 GiB red line is the legacy pre-experiment budget.",
       "fieldConfig": {
@@ -1036,7 +948,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 22
+        "y": 26
       },
       "id": 39,
       "options": {
@@ -1055,7 +967,7 @@
         {
           "datasource": {
             "type": "loki",
-            "uid": "$${loki-datasource}"
+            "uid": "${loki-datasource}"
           },
           "expr": "max(max_over_time(({k8s_namespace_name=\"llm\", k8s_container_name=\"gufo\"} | logfmt | event=\"completed\" | unwrap cache_global_ledger_bytes)[5m]))",
           "hide": false,
@@ -1070,7 +982,7 @@
     {
       "datasource": {
         "type": "loki",
-        "uid": "$${loki-datasource}"
+        "uid": "${loki-datasource}"
       },
       "description": "Cache maintenance events per 15 min: SSD entries evicted on admission, and refused captures (RAM byte budget or frontier headroom).",
       "fieldConfig": {
@@ -1103,7 +1015,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 22
+        "y": 26
       },
       "id": 40,
       "options": {
@@ -1122,7 +1034,7 @@
         {
           "datasource": {
             "type": "loki",
-            "uid": "$${loki-datasource}"
+            "uid": "${loki-datasource}"
           },
           "expr": "sum by (event) (count_over_time({k8s_namespace_name=\"llm\", k8s_container_name=\"gufo\"} | logfmt | event=~\"disk_entry_evicted|capture_refused|frontier_capture_refused\" [15m]))",
           "hide": false,
@@ -1140,30 +1052,24 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 34
       },
-      "id": 10,
+      "id": 1,
       "panels": [],
-      "title": "Latency",
+      "title": "Overview",
       "type": "row"
     },
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "palette-classic"
           },
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "lineWidth": 1,
-            "showPoints": "never",
-            "spanNulls": true
-          },
+          "decimals": 1,
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
@@ -1174,86 +1080,132 @@
               }
             ]
           },
-          "unit": "s"
+          "unit": "none"
         },
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
-        "w": 8,
+        "h": 4,
+        "w": 4,
         "x": 0,
-        "y": 31
+        "y": 35
       },
-      "id": 11,
+      "id": 2,
       "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
         },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "textMode": "auto"
       },
       "targets": [
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
-          "expr": "histogram_quantile(0.5, rate(gufo_time_to_first_token_seconds_bucket[$__rate_interval]))",
+          "expr": "rate(llamacpp:tokens_predicted_total[$__rate_interval])",
           "hide": false,
           "interval": "",
-          "legendFormat": "p50",
+          "legendFormat": "tok/s",
           "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "histogram_quantile(0.9, rate(gufo_time_to_first_token_seconds_bucket[$__rate_interval]))",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "p90",
-          "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "histogram_quantile(0.99, rate(gufo_time_to_first_token_seconds_bucket[$__rate_interval]))",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "p99",
-          "refId": "C"
         }
       ],
-      "title": "Time to first token",
-      "type": "timeseries"
+      "title": "Generation speed",
+      "type": "stat"
     },
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "palette-classic"
           },
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "lineWidth": 1,
-            "showPoints": "never",
-            "spanNulls": true
+          "decimals": 1,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50
+              },
+              {
+                "color": "green",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 35
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "100 * rate(gufo_prefix_cache_hits_total[$__rate_interval]) / clamp_min(rate(gufo_prefix_cache_queries_total[$__rate_interval]), 1e-10)",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "hit %",
+          "refId": "A"
+        }
+      ],
+      "title": "Prefix cache hit rate",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
           },
           "mappings": [],
           "thresholds": {
@@ -1265,189 +1217,211 @@
               }
             ]
           },
-          "unit": "s"
+          "unit": "none"
         },
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
-        "w": 8,
+        "h": 4,
+        "w": 4,
         "x": 8,
-        "y": 31
+        "y": 35
       },
-      "id": 12,
+      "id": 4,
       "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
         },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "textMode": "auto"
       },
       "targets": [
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
-          "expr": "histogram_quantile(0.5, rate(gufo_time_per_output_token_seconds_bucket[$__rate_interval]))",
+          "expr": "llamacpp:requests_processing",
           "hide": false,
           "interval": "",
-          "legendFormat": "TPOT p50",
+          "legendFormat": "in flight",
           "refId": "A"
         },
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
-          "expr": "histogram_quantile(0.9, rate(gufo_time_per_output_token_seconds_bucket[$__rate_interval]))",
+          "expr": "llamacpp:requests_deferred",
           "hide": false,
           "interval": "",
-          "legendFormat": "TPOT p90",
+          "legendFormat": "deferred",
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "histogram_quantile(0.5, rate(gufo_inter_token_latency_seconds_bucket[$__rate_interval]))",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "ITL p50",
-          "refId": "C"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "histogram_quantile(0.9, rate(gufo_inter_token_latency_seconds_bucket[$__rate_interval]))",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "ITL p90",
-          "refId": "D"
         }
       ],
-      "title": "Per-token latency (TPOT / ITL)",
-      "type": "timeseries"
+      "title": "Requests in flight / deferred",
+      "type": "stat"
     },
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
+      "description": "llamacpp:n_tokens_max over the deployment's --context (307200). If the context flag changes, update this expression.",
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "palette-classic"
           },
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "lineWidth": 1,
-            "showPoints": "never",
-            "spanNulls": true
-          },
+          "decimals": 0,
           "mappings": [],
+          "max": 100,
+          "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "orange",
+                "value": 85
               }
             ]
           },
-          "unit": "s"
+          "unit": "percent"
         },
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 31
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 35
       },
-      "id": 13,
+      "id": 5,
       "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
         },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "textMode": "auto"
       },
       "targets": [
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
-          "expr": "histogram_quantile(0.5, rate(gufo_request_queue_seconds_bucket[$__rate_interval]))",
+          "expr": "100 * llamacpp:n_tokens_max / 307200",
           "hide": false,
           "interval": "",
-          "legendFormat": "p50",
+          "legendFormat": "of 307200",
           "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "histogram_quantile(0.9, rate(gufo_request_queue_seconds_bucket[$__rate_interval]))",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "p90",
-          "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "histogram_quantile(0.99, rate(gufo_request_queue_seconds_bucket[$__rate_interval]))",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "p99",
-          "refId": "C"
         }
       ],
-      "title": "Queue time (session admission)",
-      "type": "timeseries"
+      "title": "Context high-water",
+      "type": "stat"
     },
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "palette-classic"
           },
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "lineWidth": 1,
-            "showPoints": "never",
-            "spanNulls": true
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 35
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "gufo_device_lost_total",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "losses",
+          "refId": "A"
+        }
+      ],
+      "title": "GPU context losses",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
           },
           "mappings": [],
           "thresholds": {
@@ -1459,7 +1433,79 @@
               }
             ]
           },
-          "unit": "s"
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 35
+      },
+      "id": 7,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "exemplar": true,
+          "expr": "increase(llamacpp:tokens_predicted_total[$__range])",
+          "hide": false,
+          "interval": "",
+          "legendFormat": "tokens",
+          "refId": "A"
+        }
+      ],
+      "title": "Tokens generated (range)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stackEnabled": true
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none"
         },
         "overrides": []
       },
@@ -1469,7 +1515,7 @@
         "x": 0,
         "y": 39
       },
-      "id": 14,
+      "id": 8,
       "options": {
         "legend": {
           "calcs": [],
@@ -1486,47 +1532,35 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
-          "expr": "histogram_quantile(0.5, rate(gufo_e2e_request_latency_seconds_bucket[$__rate_interval]))",
+          "expr": "rate(llamacpp:prompt_tokens_total[$__rate_interval])",
           "hide": false,
           "interval": "",
-          "legendFormat": "p50",
+          "legendFormat": "fresh",
           "refId": "A"
         },
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
-          "expr": "histogram_quantile(0.9, rate(gufo_e2e_request_latency_seconds_bucket[$__rate_interval]))",
+          "expr": "rate(llamacpp:prompt_tokens_cached_total[$__rate_interval])",
           "hide": false,
           "interval": "",
-          "legendFormat": "p90",
+          "legendFormat": "cached",
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "histogram_quantile(0.99, rate(gufo_e2e_request_latency_seconds_bucket[$__rate_interval]))",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "p99",
-          "refId": "C"
         }
       ],
-      "title": "End-to-end request latency",
+      "title": "Prompt throughput (tokens/s)",
       "type": "timeseries"
     },
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "fieldConfig": {
         "defaults": {
@@ -1540,6 +1574,8 @@
             "showPoints": "never",
             "spanNulls": true
           },
+          "max": 100,
+          "min": 0,
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
@@ -1550,7 +1586,7 @@
               }
             ]
           },
-          "unit": "s"
+          "unit": "percent"
         },
         "overrides": []
       },
@@ -1560,7 +1596,7 @@
         "x": 12,
         "y": 39
       },
-      "id": 15,
+      "id": 9,
       "options": {
         "legend": {
           "calcs": [],
@@ -1577,53 +1613,17 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
-          "expr": "histogram_quantile(0.5, rate(gufo_request_prefill_time_seconds_bucket[$__rate_interval]))",
+          "expr": "100 * rate(gufo_prefix_cache_hits_total[$__rate_interval]) / clamp_min(rate(gufo_prefix_cache_queries_total[$__rate_interval]), 1e-10)",
           "hide": false,
           "interval": "",
-          "legendFormat": "prefill p50",
+          "legendFormat": "hit %",
           "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "histogram_quantile(0.9, rate(gufo_request_prefill_time_seconds_bucket[$__rate_interval]))",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "prefill p90",
-          "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "histogram_quantile(0.5, rate(gufo_request_decode_time_seconds_bucket[$__rate_interval]))",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "decode p50",
-          "refId": "C"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "$${datasource}"
-          },
-          "exemplar": true,
-          "expr": "histogram_quantile(0.9, rate(gufo_request_decode_time_seconds_bucket[$__rate_interval]))",
-          "hide": false,
-          "interval": "",
-          "legendFormat": "decode p90",
-          "refId": "D"
         }
       ],
-      "title": "Prefill / decode work per request",
+      "title": "Prefix cache hit rate",
       "type": "timeseries"
     },
     {
@@ -1642,7 +1642,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "fieldConfig": {
         "defaults": {
@@ -1695,7 +1695,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "100 * rate(llamacpp:spec_decode_num_accepted_tokens_total[$__rate_interval]) / clamp_min(rate(llamacpp:spec_decode_num_draft_tokens_total[$__rate_interval]), 1e-10)",
@@ -1711,7 +1711,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "fieldConfig": {
         "defaults": {
@@ -1762,7 +1762,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "rate(llamacpp:spec_decode_num_draft_tokens_total[$__rate_interval]) / clamp_min(rate(llamacpp:spec_decode_num_drafts_total[$__rate_interval]), 1e-10)",
@@ -1774,7 +1774,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "rate(llamacpp:spec_decode_num_accepted_tokens_total[$__rate_interval]) / clamp_min(rate(llamacpp:spec_decode_num_drafts_total[$__rate_interval]), 1e-10)",
@@ -1790,7 +1790,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "description": "Prompt-lookup drafter (fallback beside DFlash2); low volume — it mostly fires on repeated or similar prompts.",
       "fieldConfig": {
@@ -1844,7 +1844,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "100 * rate(gufo_spec_lookup_accepted_tokens_total[$__rate_interval]) / clamp_min(rate(gufo_spec_lookup_tokens_total[$__rate_interval]), 1e-10)",
@@ -1873,7 +1873,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "fieldConfig": {
         "defaults": {
@@ -1926,7 +1926,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "llamacpp:kv_cache_usage_ratio",
@@ -1942,7 +1942,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "fieldConfig": {
         "defaults": {
@@ -1993,7 +1993,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "gufo_shared_state_bytes",
@@ -2005,7 +2005,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "gufo_shared_state_charged_bytes",
@@ -2017,7 +2017,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "gufo_shared_state_reclaimable_bytes",
@@ -2033,7 +2033,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "description": "Shared KV pool charged / total. Sustained >90% means concurrent long prompts are saturating the pool; >97% is where requests start waiting.",
       "fieldConfig": {
@@ -2095,7 +2095,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "100 * gufo_shared_state_charged_bytes / gufo_shared_state_bytes",
@@ -2111,7 +2111,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "description": "All zero in healthy operation; non-zero means sessions contend for the shared KV state (unified-memory pressure on c-02).",
       "fieldConfig": {
@@ -2163,7 +2163,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "rate(gufo_shared_state_waits_total[$__rate_interval])",
@@ -2175,7 +2175,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "rate(gufo_shared_state_pauses_total[$__rate_interval])",
@@ -2187,7 +2187,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "rate(gufo_shared_state_preemptions_total[$__rate_interval])",
@@ -2199,7 +2199,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "rate(gufo_request_preemptions_total[$__rate_interval])",
@@ -2228,7 +2228,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "fieldConfig": {
         "defaults": {
@@ -2279,7 +2279,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "rate(gufo_slot_generated_tokens_total[$__rate_interval])",
@@ -2295,7 +2295,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "fieldConfig": {
         "defaults": {
@@ -2348,7 +2348,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "rate(gufo_slot_decode_seconds_total[$__rate_interval])",
@@ -2364,7 +2364,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "fieldConfig": {
         "defaults": {
@@ -2415,7 +2415,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "rate(gufo_slot_prompt_tokens_total[$__rate_interval])",
@@ -2431,7 +2431,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "fieldConfig": {
         "defaults": {
@@ -2484,7 +2484,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "100 * rate(gufo_slot_draft_accepted_tokens_total[$__rate_interval]) / clamp_min(rate(gufo_slot_draft_tokens_total[$__rate_interval]), 1e-10)",
@@ -2513,7 +2513,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "fieldConfig": {
         "defaults": {
@@ -2564,7 +2564,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "histogram_quantile(0.5, rate(gufo_request_prompt_tokens_bucket[$__rate_interval]))",
@@ -2576,7 +2576,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "histogram_quantile(0.9, rate(gufo_request_prompt_tokens_bucket[$__rate_interval]))",
@@ -2592,7 +2592,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "fieldConfig": {
         "defaults": {
@@ -2643,7 +2643,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "histogram_quantile(0.5, rate(gufo_request_generation_tokens_bucket[$__rate_interval]))",
@@ -2655,7 +2655,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "histogram_quantile(0.9, rate(gufo_request_generation_tokens_bucket[$__rate_interval]))",
@@ -2671,7 +2671,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "$${datasource}"
+        "uid": "${datasource}"
       },
       "description": "length > 0 means completions were truncated at max_tokens.",
       "fieldConfig": {
@@ -2724,7 +2724,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "$${datasource}"
+            "uid": "${datasource}"
           },
           "exemplar": true,
           "expr": "sum by (finished_reason) (rate(gufo_request_success_total[$__rate_interval]))",
