@@ -36,6 +36,11 @@ server:
     main:
       containers:
         main:
+          env:
+            # 00:30 Europe/Amsterdam (TZ above). Default 03:00 (= 02:00 UTC winter)
+            # collides with the 02:15 UTC velero backup, which snapshots this same
+            # zvol, and with the 01:00 UTC monthly zfs-scrub on the 1st.
+            IMMICH_CONFIG_INTEGRITY_CHECKS_CHECKSUM_FILES_CRON_EXPRESSION: "30 0 * * *"
           # Bursty shape (docs/resource-requests-limits.md, "Bursty workloads"):
           # request = 240h max (1205Mi) x 1.15; limit = Oct-2026 OOM point
           # (6144Mi) x 1.25. Allowlisted in scripts/resources-allowlist.
