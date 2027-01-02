@@ -1,3 +1,8 @@
+defaultRules:
+  disabled:
+    # MemAvailable-based: counts reclaimable ZFS ARC as used (false-fired on c-01
+    # during immich integrity scans, 2026-12-31). Replaced by node-memory-rules.yaml.
+    NodeMemoryHighUtilization: true
 grafana:
   enabled: false
   forceDeployDatasources: true

@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kube-prometheus-stack-node-memory
+spec:
+  groups:
+    - name: node-memory.rules
+      rules:
+        - alert: NodeMemoryHighUtilization
+          annotations:
+            summary: "Host {{ $labels.instance }} is running low on memory (excluding ZFS ARC)"
+            description: "Non-ARC memory usage is {{ printf \"%.2f\" $value }}% of total for 15m. ZFS ARC is excluded because ZFS reclaims it under pressure; if this fires, suspect a real leak or a workload sizing problem (see docs/resource-requests-limits.md)."
+          expr: |
+            (
+              sum by (instance) (node_memory_MemTotal_bytes{job="node-exporter"})
+              - sum by (instance) (node_memory_MemAvailable_bytes{job="node-exporter"})
+              - (
+                  sum by (instance) (node_zfs_arc_size{job="node-exporter"})
+                  or
+                  0 * sum by (instance) (node_memory_MemTotal_bytes{job="node-exporter"})
+                )
+            )
+            / sum by (instance) (node_memory_MemTotal_bytes{job="node-exporter"})
+            * 100
+            > 90
+          for: 15m
+          labels:
+            severity: warning

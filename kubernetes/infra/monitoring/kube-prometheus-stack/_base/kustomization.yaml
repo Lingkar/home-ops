@@ -7,6 +7,7 @@ resources:
   - grafana-datasource.yaml
   - helmrelease.yaml
   - node-hw-rules.yaml
+  - node-memory-rules.yaml
   - oom-rules.yaml
   - prometheus-rule.yaml
   - source.yaml
