@@ -51,7 +51,7 @@ kube-state-metrics:
   # KubePersistentVolumeFillingUp rules honour via the excluded-from-alerts
   # PVC label.
   metricLabelsAllowlist:
-    - persistentvolumeclaims=*
+    - persistentvolumeclaims=[excluded-from-alerts]
   resources:
     requests:
       cpu: 40m
