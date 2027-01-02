@@ -8,7 +8,7 @@ spec:
     matchLabels:
       dashboards: grafana
   datasource:
-    name: Loki
+    name: loki
     type: loki
     access: proxy
     editable: false
